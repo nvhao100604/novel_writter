@@ -123,7 +123,7 @@ export default function StudioDashboardPage() {
 
   if (status === "loading") {
     return (
-      <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-neutral-600">
+      <div className="aged-paper-card rounded-xl p-6 text-sm text-[#775144]">
         Restoring session from HttpOnly cookie...
       </div>
     );
@@ -131,7 +131,7 @@ export default function StudioDashboardPage() {
 
   if (status === "unauthenticated") {
     return (
-      <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm text-neutral-600">
+      <div className="aged-paper-card rounded-xl p-6 text-sm text-[#775144]">
         Redirecting to login...
       </div>
     );
@@ -141,26 +141,35 @@ export default function StudioDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2A0800]/25 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Author Studio</h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            Protected workspace connected to <code className="font-mono">{getApiBaseUrl()}</code>.
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#2A0800]">
+            Author Studio
+          </h1>
+          <p className="mt-1 text-sm text-[#775144]">
+            Protected workspace connected to{" "}
+            <code className="font-mono text-[#2A0800]">{getApiBaseUrl()}</code>.
           </p>
         </div>
         <Link
           href="/studio/novels/new"
-          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700"
+          className="rounded-lg bg-[#775144] px-4 py-2 text-sm font-semibold text-[#F2E8D2] transition hover:bg-[#775144]/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#775144]"
         >
           + Create Novel
         </Link>
       </div>
 
-      <section className="rounded-xl border border-neutral-200 bg-white p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="aged-paper-card space-y-4 rounded-xl p-6">
+        <div
+          aria-hidden="true"
+          className="aged-paper-grain pointer-events-none absolute inset-0 opacity-[0.035]"
+        />
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold">Authenticated Session</h2>
-            <p className="text-xs text-neutral-500">
+            <h2 className="font-serif text-base font-bold text-[#2A0800]">
+              Authenticated Session
+            </h2>
+            <p className="text-xs text-[#775144]">
               In-memory access token: {hasAccessToken() ? "present" : "missing"} · Refresh token:
               HttpOnly cookie
             </p>
@@ -170,7 +179,7 @@ export default function StudioDashboardPage() {
               type="button"
               onClick={handleFetchMe}
               disabled={busyAction !== null}
-              className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+              className="rounded-lg border border-[#775144]/35 bg-[#F2E8D2]/60 px-3 py-1.5 text-xs font-medium text-[#2A0800] transition hover:border-[#775144] hover:text-[#775144] disabled:opacity-50"
             >
               {busyAction === "me" ? "Loading /me..." : "Test GET /me"}
             </button>
@@ -178,7 +187,7 @@ export default function StudioDashboardPage() {
               type="button"
               onClick={handleRefresh}
               disabled={busyAction !== null}
-              className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+              className="rounded-lg border border-[#775144]/35 bg-[#F2E8D2]/60 px-3 py-1.5 text-xs font-medium text-[#2A0800] transition hover:border-[#775144] hover:text-[#775144] disabled:opacity-50"
             >
               {busyAction === "refresh" ? "Refreshing..." : "Refresh Token"}
             </button>
@@ -186,7 +195,7 @@ export default function StudioDashboardPage() {
               type="button"
               onClick={handleLogout}
               disabled={busyAction !== null}
-              className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              className="rounded-lg bg-[#2A0800] px-3 py-1.5 text-xs font-medium text-[#F2E8D2] transition hover:bg-[#2A0800]/85 disabled:opacity-50"
             >
               {busyAction === "logout" ? "Signing out..." : "Logout"}
             </button>
@@ -194,7 +203,7 @@ export default function StudioDashboardPage() {
         </div>
 
         {actionMessage ? (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+          <div className="relative rounded-lg border border-[#775144]/25 bg-[#775144]/8 px-3.5 py-2 text-xs text-[#775144]">
             {actionMessage}
           </div>
         ) : null}
@@ -202,39 +211,39 @@ export default function StudioDashboardPage() {
         {actionError ? (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+            className="relative rounded-lg border border-red-800/25 bg-red-900/8 px-3.5 py-2 text-xs text-red-900"
           >
             {actionError}
           </div>
         ) : null}
 
         {activeUser ? (
-          <dl className="grid gap-3 border-t border-neutral-100 pt-4 text-sm sm:grid-cols-2">
+          <dl className="relative grid gap-3 border-t border-[#775144]/20 pt-4 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-medium text-neutral-500">User ID</dt>
-              <dd className="mt-0.5 font-mono text-xs text-neutral-800">{activeUser.id}</dd>
+              <dt className="text-xs font-medium text-[#775144]">User ID</dt>
+              <dd className="mt-0.5 font-mono text-xs text-[#2A0800]">{activeUser.id}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-neutral-500">Username</dt>
-              <dd className="mt-0.5 text-neutral-900">@{activeUser.username}</dd>
+              <dt className="text-xs font-medium text-[#775144]">Username</dt>
+              <dd className="mt-0.5 text-[#2A0800]">@{activeUser.username}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-neutral-500">Email</dt>
-              <dd className="mt-0.5 text-neutral-900">{activeUser.email}</dd>
+              <dt className="text-xs font-medium text-[#775144]">Email</dt>
+              <dd className="mt-0.5 text-[#2A0800]">{activeUser.email}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-neutral-500">Display Name</dt>
-              <dd className="mt-0.5 text-neutral-900">{activeUser.displayName ?? "—"}</dd>
+              <dt className="text-xs font-medium text-[#775144]">Display Name</dt>
+              <dd className="mt-0.5 text-[#2A0800]">{activeUser.displayName ?? "—"}</dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-neutral-500">Created At</dt>
-              <dd className="mt-0.5 text-xs text-neutral-700">
+              <dt className="text-xs font-medium text-[#775144]">Created At</dt>
+              <dd className="mt-0.5 text-xs text-[#2A0800]/85">
                 {new Date(activeUser.createdAt).toLocaleString()}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-neutral-500">Updated At</dt>
-              <dd className="mt-0.5 text-xs text-neutral-700">
+              <dt className="text-xs font-medium text-[#775144]">Updated At</dt>
+              <dd className="mt-0.5 text-xs text-[#2A0800]/85">
                 {new Date(activeUser.updatedAt).toLocaleString()}
               </dd>
             </div>
@@ -242,16 +251,21 @@ export default function StudioDashboardPage() {
         ) : null}
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <h2 className="font-semibold">My Novels</h2>
-          <p className="mt-1 text-sm text-neutral-500">Placeholder list for author novels.</p>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="aged-paper-card rounded-xl p-6">
+          <h2 className="font-serif font-bold text-[#2A0800]">My Novels</h2>
+          <p className="mt-1 text-sm text-[#775144]">
+            Placeholder list for author novels.
+          </p>
         </div>
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
-          <h2 className="font-semibold">Recent Drafts</h2>
-          <p className="mt-1 text-sm text-neutral-500">
+        <div className="aged-paper-card rounded-xl p-6">
+          <h2 className="font-serif font-bold text-[#2A0800]">Recent Drafts</h2>
+          <p className="mt-1 text-sm text-[#775144]">
             Jump straight into the{" "}
-            <Link href="/studio/editor" className="underline">
+            <Link
+              href="/studio/editor"
+              className="font-semibold text-[#775144] underline decoration-[#775144]/40 underline-offset-4 hover:decoration-[#775144]"
+            >
               chapter editor
             </Link>
             .

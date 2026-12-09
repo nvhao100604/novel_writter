@@ -21,23 +21,31 @@ export function AuthNav() {
   }
 
   if (status === "loading") {
-    return <span className="text-xs text-neutral-400">Checking session...</span>;
+    return <span className="text-xs text-[#F2E8D2]/65">Checking session...</span>;
   }
 
   if (user) {
+    const initial = (user.displayName?.trim() || user.username).charAt(0).toUpperCase();
+
     return (
       <div className="flex items-center gap-3">
         <Link
           href="/studio"
-          className="text-sm font-medium text-neutral-700 hover:text-neutral-950"
+          className="group inline-flex items-center gap-2 rounded-md py-0.5 pr-1.5 text-sm font-medium text-[#F2E8D2]/90 transition hover:text-[#F2E8D2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6E0B6]"
         >
-          @{user.username}
+          <span
+            aria-hidden="true"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#775144] text-xs font-semibold text-[#F2E8D2] transition group-hover:bg-[#5e3f35]"
+          >
+            {initial}
+          </span>
+          <span>@{user.username}</span>
         </Link>
         <button
           type="button"
           onClick={handleLogout}
           disabled={loggingOut}
-          className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+          className="rounded-md border-0 bg-[#F2E8D2]/10 px-3.5 py-1.5 text-xs font-medium text-[#F2E8D2] transition hover:bg-[#775144] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6E0B6] disabled:opacity-50"
         >
           {loggingOut ? "Signing out..." : "Logout"}
         </button>
@@ -46,16 +54,16 @@ export function AuthNav() {
   }
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2.5">
       <Link
         href="/login"
-        className="text-sm font-medium text-neutral-600 hover:text-neutral-900"
+        className="rounded-md px-3 py-1.5 text-sm font-medium text-[#F2E8D2]/75 transition hover:bg-[#F2E8D2]/10 hover:text-[#F2E8D2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6E0B6]"
       >
         Login
       </Link>
       <Link
         href="/register"
-        className="rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-700"
+        className="rounded-md border-0 bg-[#775144] px-3.5 py-1.5 text-xs font-semibold text-[#F2E8D2] transition hover:bg-[#5e3f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6E0B6]"
       >
         Register
       </Link>
