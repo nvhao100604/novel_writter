@@ -3,7 +3,7 @@ import { uuidSchema } from "./common.js";
 
 export const createVolumeInputSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200),
-  orderIndex: z.number().int().min(0).default(0),
+  orderIndex: z.number().int().min(0).optional(),
 });
 
 export const updateVolumeInputSchema = z.object({
@@ -24,7 +24,17 @@ export const volumeItemSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
+export const volumeListResponseSchema = z.object({
+  items: z.array(volumeItemSchema),
+});
+
+export const volumeResponseSchema = z.object({
+  volume: volumeItemSchema,
+});
+
 export type CreateVolumeInput = z.infer<typeof createVolumeInputSchema>;
 export type UpdateVolumeInput = z.infer<typeof updateVolumeInputSchema>;
 export type ReorderVolumesInput = z.infer<typeof reorderVolumesInputSchema>;
 export type VolumeItem = z.infer<typeof volumeItemSchema>;
+export type VolumeListResponse = z.infer<typeof volumeListResponseSchema>;
+export type VolumeResponse = z.infer<typeof volumeResponseSchema>;

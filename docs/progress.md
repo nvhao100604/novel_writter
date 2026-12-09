@@ -1,7 +1,8 @@
 # Nhật Ký & Tiến Độ Dự Án — Novel Platform
 
 > Cập nhật lần cuối: **2026-12-09**  
-> Tài liệu checklist gốc: [`checklist.md`](../checklist.md)
+> Tài liệu checklist gốc: [`checklist.md`](../checklist.md)  
+> Ghi chú Auth & Session: [`auth-notes.md`](./auth-notes.md)
 
 ---
 
@@ -10,53 +11,51 @@
 | Giai đoạn | Nội dung chính | Trạng thái | Tỷ lệ |
 | --- | --- | --- | --- |
 | **Phase 0** | Scaffold monorepo, Drizzle schema & hạ tầng Neon Postgres | Hoàn thành | `6/6` (100%) |
-| **Phase 1** | Module Auth & JWT (Access Token + Refresh Token `HttpOnly` Cookie) | Chưa bắt đầu | `0/6` (0%) |
-| **Phase 2** | Quản lý Tác phẩm & Quyển (CRUD Novels, Volumes, Reorder) | Chưa bắt đầu | `0/5` (0%) |
-| **Phase 3** | Soạn thảo & Xuất bản Chương (`draft_content` / `published_content`, Auto-save) | Chưa bắt đầu | `0/5` (0%) |
+| **Phase 1** | Module Auth & JWT (Access Token + Refresh Token `HttpOnly` Cookie + Web Auth) | Hoàn thành | `6/6` (100%) |
+| **Phase 2** | Quản lý Tác phẩm & Quyển (CRUD Novels, Volumes, Reorder) | Đang thực hiện (xong API, chờ UI `(studio)`) | `4/5` (80%) |
+| **Phase 3** | Soạn thảo & Xuất bản Chương (`draft_content` / `published_content`, Auto-save) | Đang thực hiện (xong API, chờ UI Editor) | `4/5` (80%) |
 | **Phase 4** | Trải nghiệm Độc giả & Kệ sách (SSR SEO, `reading_progress`, `bookshelves`) | Chưa bắt đầu | `0/5` (0%) |
 | **Phase 5** | Tối ưu Cache Next.js 16, Polish UI & Deploy (Vercel / Cloud Run) | Chưa bắt đầu | `0/6` (0%) |
 
 ---
 
-## 2. Chi Tiết Những Gì Đã Hoàn Thành (Phase 0)
+## 2. Chi Tiết Những Gì Đã Hoàn Thành
 
-### 2.1. Kiến trúc Monorepo & Ranh giới gói
-- Thiết lập **pnpm workspace** (`pnpm-workspace.yaml`) + **Turborepo** (`turbo.json`).
-- `@repo/tsconfig`: Cấu hình TypeScript dùng chung (`base.json`, `node.json`, `nextjs.json`).
-- `@repo/contracts`: Gói hợp đồng duy nhất giữa Frontend và Backend, chứa Zod schemas cho DTOs (`common`, `auth`, `novels`, `volumes`, `chapters`, `library`) và AST JSON của editor (`editor.ts`).
-- Đảm bảo ranh giới tuyệt đối: `apps/web` chỉ phụ thuộc `@repo/contracts`, không import Drizzle hay mã nguồn `apps/api`.
+### Phase 0 — Scaffold & Hạ Tầng Kết Nối DB
+- Thiết lập **pnpm workspace** (`pnpm-workspace.yaml`) + **Turborepo** (`turbo.json`), `@repo/tsconfig`, `@repo/contracts`.
+- Dựng khung `apps/web` (Next.js 16 App Router, Tailwind CSS v4, 3 Route Groups `(public)`, `(studio)`, `(library)`) và `apps/api` (Hono thuần tại `src/app.ts`, tách adapter `node.ts` & `vercel.ts`, `Dockerfile`, `.dockerignore`).
+- Thiết lập Neon Postgres (`DATABASE_URL` pooled cho runtime, `DATABASE_URL_UNPOOLED` direct cho migrations) với 6 bảng cốt lõi trong `apps/api/src/infrastructure/db/schemas/`.
 
-### 2.2. Backend API (`apps/api`)
-- Hono app thuần tại `src/app.ts` (gắn `logger`, `cors`, `notFound`, `onError`, `/health` và 6 domain route modules: `auth`, `novels`, `volumes`, `chapters`, `reader`, `library`).
-- Kiến trúc Adapter tách biệt runtime:
-  - `src/entrypoints/node.ts`: Chạy `@hono/node-server` theo biến môi trường `PORT` (local dev & Google Cloud Run).
-  - `src/entrypoints/vercel.ts`: Adapter `hono/vercel` cho Vercel Serverless.
-- Sẵn sàng cấu hình deploy độc lập với `apps/api/vercel.json` và `apps/api/Dockerfile`.
+### Phase 1 — Module Auth & JWT (`apps/api`, `@repo/contracts`, `apps/web`)
+- Hoàn thiện Zod DTOs cho Auth trong `@repo/contracts` (`register`, `login`, `refresh`, `logout`, `me`, không rò rỉ `passwordHash` / `tokenVersion`).
+- Thêm cột `token_version` vào bảng `users` (`drizzle/0001_charming_vin_gonzales.sql`) và áp dụng lên Neon Postgres.
+- Triển khai `bcryptjs` (hash/verify mật khẩu), `jose` `HS256` (Access Token `15m` + Refresh Token `7d` mang `sub`, `tokenVersion`), cookie `HttpOnly` (`Path=/api/auth`, tự động `SameSite=None; Secure` ở production), CORS theo allowlist `CORS_ORIGINS` (`credentials: true`), và structured logging tiếng Anh.
+- Hoàn thiện 5 endpoint `/api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`, `/api/auth/me` cùng middleware `requireAuth` & `optionalAuth`.
+- Nối luồng Auth cross-origin trên `apps/web`: `api-client.ts` (giữ `accessToken` trong RAM, single-flight refresh + retry khi `401`), `AuthProvider`, các trang `/register`, `/login` và trang protected `/studio`.
 
-### 2.3. Cơ sở dữ liệu (Neon Postgres + Drizzle ORM)
-- Đã tách 6 bảng cốt lõi thành các file độc lập trong `apps/api/src/infrastructure/db/schemas/`:
-  - `users.ts`, `novels.ts`, `volumes.ts`, `chapters.ts`, `reading-progress.ts`, `bookshelves.ts` và export tập trung tại `schema.ts`.
-- Khởi tạo dự án trên Neon (`neon.ts`, `neon deploy`) và kéo biến môi trường về `.env.local`:
-  - Runtime queries sử dụng `DATABASE_URL` (pooled `-pooler`), hỗ trợ tự động chuyển đổi giữa `pg.Pool` (TCP) và `@neondatabase/serverless` (HTTP serverless).
-  - Drizzle migrations / push (`drizzle.config.ts`) ưu tiên `DATABASE_URL_UNPOOLED` (direct connection).
-- Đã kiểm chứng end-to-end:
-  - `pnpm db:push` đẩy đầy đủ 6 bảng lên Neon Postgres.
-  - `pnpm build` / `npm run build` pass toàn bộ 3 workspace (`@repo/contracts`, `@repo/api`, `@repo/web`).
-  - `GET /health` và `GET /api/novels` chạy thành công trên cả TCP pooled driver lẫn Serverless HTTP driver.
+### Phase 2 — Quản Lý Tác Phẩm & Quyển (`apps/api` & `@repo/contracts`)
+- Bổ sung tiện ích `slugify` tiếng Việt (hỗ trợ đầy đủ dấu & `đ`/`Đ`, tự thêm hậu tố ngẫu nhiên khi trùng slug) và helper validate HTTP (`parseJsonBody`, `parseQuery`, `parseUuidParam`, `parseSlugParam`).
+- Triển khai module `novels` (`repository`, `service`, `routes`):
+  - Public: `GET /api/novels` (lọc `status != 'draft'`, `authorId`, `search`, phân trang), `GET /api/novels/:slug` (chặn `draft` với người ngoài, kèm `author` snippet, `totalChapters`, `totalWords`).
+  - Studio (`requireAuth` + ownership check): `GET /api/studio/novels`, `GET /api/studio/novels/:novelId`, `POST /api/novels`, `PATCH /api/novels/:novelId` (giữ nguyên slug khi đổi title, `409` khi trùng slug chỉ định), `DELETE /api/novels/:novelId`.
+- Triển khai module `volumes` gắn dưới `/api/novels/:novelId/volumes`: `GET`, `POST` (tự tăng `orderIndex`), `PATCH /:volumeId`, `PUT /reorder` (atomic transaction trong Drizzle + fallback single-SQL cho `neon-http`), `DELETE /:volumeId`.
 
-### 2.4. Frontend (`apps/web`)
-- Next.js 16 (App Router, Turbopack, React 19, Tailwind CSS v4).
-- Dựng khung skeleton với 3 Route Groups điều hướng được:
-  - `(public)`: `/`, `/novels/[slug]`, `/novels/[slug]/chapters/[chapterSlug]`
-  - `(studio)`: `/studio`, `/studio/novels/new`, `/studio/editor`
-  - `(library)`: `/library`
+### Phase 3 — Soạn Thảo & Xuất Bản Chương (`apps/api` & `@repo/contracts`)
+- Nâng cấp bảng `chapters` tách 2 cột JSONB `draft_content` (`NOT NULL`) và `published_content` (nullable) qua migration `drizzle/0002_split_chapter_draft_published_content.sql` và áp dụng lên Neon Postgres.
+- Cập nhật `@repo/contracts/chapters` (`chapterDetailSchema` trả `draftContent` + `publishedContent`, `chapterReaderSchema` chỉ trả `content` từ `publishedContent` + `navigation`, bổ sung `reorderChaptersInputSchema` & response envelopes).
+- Bổ sung tiện ích `apps/api/src/infrastructure/utils/editor.ts` trích xuất text từ `EditorDocument` AST và tính `wordCount` chuẩn tiếng Việt phía server.
+- Triển khai module `chapters` (`repository`, `service`, `routes`):
+  - Public Reader (`/api/novels/:novelSlug/chapters`): `GET /`, `GET /:chapterSlug` (chỉ chương `published` thuộc truyện không `draft`, sắp xếp theo volume `NULLS LAST` + `orderIndex`, điều hướng `prevChapter`/`nextChapter` chuẩn xác).
+  - Studio (`/api/studio/novels/:novelId/chapters`): `GET /`, `GET /:chapterId`, `POST /`, `PATCH /:chapterId`, `PUT /:chapterId/draft` (auto-save cô lập hoàn toàn với bản đã xuất bản), `POST /:chapterId/publish`, `POST /:chapterId/unpublish`, `PUT /reorder` (atomic transaction), `DELETE /:chapterId`.
+- Đã kiểm chứng `typecheck`, `build` toàn monorepo và test end-to-end toàn bộ Phase 2 & Phase 3 trên Neon Postgres.
 
 ---
 
-## 3. Kế Hoạch Tiếp Theo (Phase 1 — Module Auth & JWT)
+## 3. Kế Hoạch Tiếp Theo
 
-1. Hoàn thiện Zod DTOs cho Auth trong `@repo/contracts` (`register`, `login`, `refresh`, `logout`, `me`).
-2. Triển khai hash mật khẩu an toàn (Argon2 / bcrypt) và tiện ích ký/xác thực JWT (Access Token ngắn hạn + Refresh Token dài hạn).
-3. Xây dựng các endpoint `/api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`, `/api/auth/me` kèm `HttpOnly`, `Secure`, `SameSite` Cookie.
-4. Viết Hono middleware `requireAuth` và `optionalAuth` gắn `userId` vào context.
-5. Dựng luồng đăng nhập, đăng ký và tự động refresh token trên `apps/web`.
+1. **Frontend Studio (Hoàn tất phần UI của Phase 2 & Phase 3)**:
+   - Dựng giao diện quản lý tác phẩm, quyển (kèm kéo-thả reorder) và danh sách chương trong `(studio)`.
+   - Tích hợp Rich-Text Editor khớp `EditorDocument` trên `(studio)/studio/editor` với debounce auto-save (`PUT /draft`) và nút Xuất bản / Hủy xuất bản.
+2. **Phase 4 — Trải Nghiệm Độc Giả & Kệ Sách**:
+   - Triển khai API `reading_progress` (`PUT /api/reader/progress`, `GET /api/library/history`) và `bookshelves` (`GET/POST/DELETE /api/library/bookshelf`).
+   - Dựng giao diện đọc truyện SSR tối ưu SEO ở `(public)` và Kệ sách ở `(library)`.

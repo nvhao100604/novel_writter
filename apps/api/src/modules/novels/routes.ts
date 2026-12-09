@@ -1,35 +1,67 @@
-import { desc } from "drizzle-orm";
+import {
+  createNovelInputSchema,
+  deleteResponseSchema,
+  novelDetailResponseSchema,
+  novelListQuerySchema,
+  novelListResponseSchema,
+  novelResponseSchema,
+  studioNovelListQuerySchema,
+  updateNovelInputSchema,
+} from "@repo/contracts";
 import { Hono } from "hono";
-import { getDb, schema } from "../../infrastructure/db/index.js";
+import {
+  parseJsonBody,
+  parseQuery,
+  parseSlugParam,
+  parseUuidParam,
+} from "../../infrastructure/http/validation.js";
+import { optionalAuth, requireAuth } from "../auth/middleware.js";
+import {
+  createNovel,
+  deleteNovel,
+  getPublicNovelBySlug,
+  getStudioNovelById,
+  listPublicNovels,
+  listStudioNovels,
+  updateNovel,
+} from "./service.js";
 
 export const novelsRoutes = new Hono()
   .get("/", async (c) => {
-    const db = getDb();
-    const items = await db
-      .select({
-        id: schema.novels.id,
-        authorId: schema.novels.authorId,
-        title: schema.novels.title,
-        slug: schema.novels.slug,
-        synopsis: schema.novels.synopsis,
-        coverUrl: schema.novels.coverUrl,
-        status: schema.novels.status,
-        createdAt: schema.novels.createdAt,
-        updatedAt: schema.novels.updatedAt,
-      })
-      .from(schema.novels)
-      .orderBy(desc(schema.novels.createdAt))
-      .limit(20);
-
-    return c.json({ items });
+    const query = parseQuery(c, novelListQuerySchema);
+    const result = await listPublicNovels(query);
+    return c.json(novelListResponseSchema.parse(result), 200);
   })
-  .post("/", (c) => c.json({ message: "Create novel (not implemented)" }, 501))
-  .get("/:slug", (c) =>
-    c.json({ slug: c.req.param("slug"), message: "Get novel detail (skeleton)" })
-  )
-  .patch("/:id", (c) =>
-    c.json({ id: c.req.param("id"), message: "Update novel (not implemented)" }, 501)
-  )
-  .delete("/:id", (c) =>
-    c.json({ id: c.req.param("id"), message: "Delete novel (not implemented)" }, 501)
-  );
+  .post("/", requireAuth, async (c) => {
+    const input = await parseJsonBody(c, createNovelInputSchema);
+    const novel = await createNovel(c.get("userId"), input);
+    return c.json(novelResponseSchema.parse({ novel }), 201);
+  })
+  .get("/:slug", optionalAuth, async (c) => {
+    const slug = parseSlugParam(c, "slug");
+    const novel = await getPublicNovelBySlug(slug, c.get("userId"));
+    return c.json(novelDetailResponseSchema.parse({ novel }), 200);
+  })
+  .patch("/:novelId", requireAuth, async (c) => {
+    const novelId = parseUuidParam(c, "novelId");
+    const input = await parseJsonBody(c, updateNovelInputSchema);
+    const novel = await updateNovel(novelId, c.get("userId"), input);
+    return c.json(novelResponseSchema.parse({ novel }), 200);
+  })
+  .delete("/:novelId", requireAuth, async (c) => {
+    const novelId = parseUuidParam(c, "novelId");
+    await deleteNovel(novelId, c.get("userId"));
+    return c.json(deleteResponseSchema.parse({ success: true }), 200);
+  });
+
+export const studioNovelsRoutes = new Hono()
+  .get("/", requireAuth, async (c) => {
+    const query = parseQuery(c, studioNovelListQuerySchema);
+    const result = await listStudioNovels(c.get("userId"), query);
+    return c.json(novelListResponseSchema.parse(result), 200);
+  })
+  .get("/:novelId", requireAuth, async (c) => {
+    const novelId = parseUuidParam(c, "novelId");
+    const novel = await getStudioNovelById(novelId, c.get("userId"));
+    return c.json(novelDetailResponseSchema.parse({ novel }), 200);
+  });

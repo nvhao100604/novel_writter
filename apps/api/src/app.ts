@@ -7,9 +7,12 @@ import { checkDbHealth } from "./infrastructure/db/index.js";
 import { AppError } from "./infrastructure/http/errors.js";
 import { appLogger } from "./infrastructure/logger.js";
 import { authRoutes } from "./modules/auth/routes.js";
-import { chaptersRoutes } from "./modules/chapters/routes.js";
+import {
+  publicChaptersRoutes,
+  studioChaptersRoutes,
+} from "./modules/chapters/routes.js";
 import { libraryRoutes } from "./modules/library/routes.js";
-import { novelsRoutes } from "./modules/novels/routes.js";
+import { novelsRoutes, studioNovelsRoutes } from "./modules/novels/routes.js";
 import { readerRoutes } from "./modules/reader/routes.js";
 import { volumesRoutes } from "./modules/volumes/routes.js";
 
@@ -59,9 +62,11 @@ export function createApp() {
   });
 
   app.route("/api/auth", authRoutes);
+  app.route("/api/studio/novels/:novelId/chapters", studioChaptersRoutes);
+  app.route("/api/studio/novels", studioNovelsRoutes);
+  app.route("/api/novels/:novelId/volumes", volumesRoutes);
+  app.route("/api/novels/:novelSlug/chapters", publicChaptersRoutes);
   app.route("/api/novels", novelsRoutes);
-  app.route("/api/volumes", volumesRoutes);
-  app.route("/api/chapters", chaptersRoutes);
   app.route("/api/reader", readerRoutes);
   app.route("/api/library", libraryRoutes);
 

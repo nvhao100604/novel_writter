@@ -27,10 +27,11 @@ export const chapters = pgTable(
         title: varchar("title", { length: 200 }).notNull(),
         slug: varchar("slug", { length: 200 }).notNull(),
         orderIndex: integer("order_index").default(0).notNull(),
-        content: jsonb("content")
+        draftContent: jsonb("draft_content")
             .$type<EditorDocument>()
             .default({ type: "doc", content: [] })
             .notNull(),
+        publishedContent: jsonb("published_content").$type<EditorDocument>(),
         wordCount: integer("word_count").default(0).notNull(),
         status: chapterStatusEnum("status").default("draft").notNull(),
         publishedAt: timestamp("published_at", { withTimezone: true }),
