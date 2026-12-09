@@ -13,8 +13,8 @@
 | **Phase 0** | Scaffold monorepo, Drizzle schema & hạ tầng Neon Postgres | Hoàn thành | `6/6` (100%) |
 | **Phase 1** | Module Auth & JWT (Access Token + Refresh Token `HttpOnly` Cookie + Web Auth) | Hoàn thành | `6/6` (100%) |
 | **Phase 2** | Quản lý Tác phẩm & Quyển (CRUD Novels, Volumes, Reorder) | Đang thực hiện (xong API, chờ UI `(studio)`) | `4/5` (80%) |
-| **Phase 3** | Soạn thảo & Xuất bản Chương (`draft_content` / `published_content`, Auto-save) | Đang thực hiện (xong API, chờ UI Editor) | `4/5` (80%) |
-| **Phase 4** | Trải nghiệm Độc giả & Kệ sách (SSR SEO, `reading_progress`, `bookshelves`) | Chưa bắt đầu | `0/5` (0%) |
+| **Phase 3** | Soạn thảo & Xuất bản Chương (`draft_content` / `published_content`, Auto-save) | Đang thực hiện (xong API + SWR layer, chờ UI Editor) | `4/5` (80%) |
+| **Phase 4** | Trải nghiệm Độc giả & Kệ sách (SSR SEO, `reading_progress`, `bookshelves`) | Đang thực hiện (xong API + SWR layer, chờ UI Reader & Library) | `3/5` (60%) |
 | **Phase 5** | Tối ưu Cache Next.js 16, Polish UI & Deploy (Vercel / Cloud Run) | Chưa bắt đầu | `0/6` (0%) |
 
 ---
@@ -49,13 +49,19 @@
   - Studio (`/api/studio/novels/:novelId/chapters`): `GET /`, `GET /:chapterId`, `POST /`, `PATCH /:chapterId`, `PUT /:chapterId/draft` (auto-save cô lập hoàn toàn với bản đã xuất bản), `POST /:chapterId/publish`, `POST /:chapterId/unpublish`, `PUT /reorder` (atomic transaction), `DELETE /:chapterId`.
 - Đã kiểm chứng `typecheck`, `build` toàn monorepo và test end-to-end toàn bộ Phase 2 & Phase 3 trên Neon Postgres.
 
+### Phase 4 (Backend) & Frontend Data-Fetching Layer (`apps/api`, `apps/web`, `@repo/contracts`)
+- Triển khai module `library` (`repository`, `service`, `routes`) trên `apps/api`:
+  - Bookshelves (`/api/library/bookshelf`): `GET` (lọc `status`, phân trang, chặn `draft` của người khác), `PUT /:novelId` (upsert `onConflictDoUpdate`), `DELETE /:novelId`.
+  - Reading Progress (`/api/library/progress`): `GET` (danh sách đọc gần đây kèm snippet `novel` & `chapter`), `GET /:novelId` (`{ progress: null }` khi chưa đọc), `PUT /:novelId` (xác thực chương thuộc truyện & `published`, upsert), `DELETE /:novelId`.
+- Hoàn thiện tầng Data-Fetching trên `apps/web` xây trên `api-client.ts`, `@repo/contracts` và `swr`:
+  - Pure services (`apps/web/src/services/`): `novels.service.ts`, `volumes.service.ts`, `chapters.service.ts`, `library.service.ts`.
+  - Centralized SWR keys (`swr-keys.ts`) + global `<SwrProvider>` (`swr-config.tsx`, gắn trong `app/layout.tsx`).
+  - Domain SWR hooks (`apps/web/src/hooks/`): `use-novels.ts`, `use-volumes.ts`, `use-chapters.ts` (có `useChapterAutoSave` debounce `1500ms` & tắt focus/reconnect revalidation khi đang sửa nháp), `use-library.ts` (auth-gated cho toàn bộ endpoint cần đăng nhập).
+
 ---
 
-## 3. Kế Hoạch Tiếp Theo
+## 3. Kế Hoạch Tiếp Theo (Xây Dựng UI trên `apps/web`)
 
-1. **Frontend Studio (Hoàn tất phần UI của Phase 2 & Phase 3)**:
-   - Dựng giao diện quản lý tác phẩm, quyển (kèm kéo-thả reorder) và danh sách chương trong `(studio)`.
-   - Tích hợp Rich-Text Editor khớp `EditorDocument` trên `(studio)/studio/editor` với debounce auto-save (`PUT /draft`) và nút Xuất bản / Hủy xuất bản.
-2. **Phase 4 — Trải Nghiệm Độc Giả & Kệ Sách**:
-   - Triển khai API `reading_progress` (`PUT /api/reader/progress`, `GET /api/library/history`) và `bookshelves` (`GET/POST/DELETE /api/library/bookshelf`).
-   - Dựng giao diện đọc truyện SSR tối ưu SEO ở `(public)` và Kệ sách ở `(library)`.
+1. **Author Studio UI (`(studio)`)**: Dashboard danh sách truyện, tạo/sửa tác phẩm, quản lý & sắp xếp quyển/chương, tích hợp Rich-Text Editor (`EditorDocument`) với debounce auto-save và nút Xuất bản / Hủy xuất bản.
+2. **Public Reader UI (`(public)`)**: Trang khám phá truyện (`/`), trang chi tiết truyện (`/novels/[slug]`), trang đọc chương (`/novels/[slug]/chapters/[chapterSlug]`) có điều hướng trước/sau, lưu tiến độ đọc và thêm vào kệ sách.
+3. **Library UI (`(library)`)**: Kệ sách theo tab trạng thái (`reading`, `plan_to_read`, `completed`, `dropped`) và danh sách "Đọc tiếp" từ `reading_progress`.

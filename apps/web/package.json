@@ -14,7 +14,8 @@
     "@repo/contracts": "workspace:*",
     "next": "^16.0.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "swr": "^2.5.1"
   },
   "devDependencies": {
     "@repo/tsconfig": "workspace:*",

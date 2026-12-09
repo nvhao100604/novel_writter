@@ -23,6 +23,21 @@ export function getApiBaseUrl(): string {
   return base.replace(/\/+$/, "");
 }
 
+export function buildQueryString(
+  params?: Record<string, string | number | boolean | null | undefined>,
+): string {
+  if (!params) return "";
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue;
+    const str = String(value).trim();
+    if (str.length === 0) continue;
+    searchParams.set(key, str);
+  }
+  const serialized = searchParams.toString();
+  return serialized.length > 0 ? `?${serialized}` : "";
+}
+
 export class ApiClientError extends Error {
   readonly status: number;
   readonly code: string;
