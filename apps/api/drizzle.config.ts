@@ -20,7 +20,7 @@ const migrationUrl =
   "postgresql://novel_user:novel_password@localhost:5432/novel_db";
 
 export default defineConfig({
-  schema: "./src/infrastructure/db/schema.ts",
+  schema: "./dist/infrastructure/db/schema.js",
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {

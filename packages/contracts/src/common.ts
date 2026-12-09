@@ -20,5 +20,10 @@ export const apiErrorSchema = z.object({
   details: z.unknown().optional(),
 });
 
+export const apiErrorResponseSchema = z.object({
+  error: apiErrorSchema,
+});
+
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
+export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;

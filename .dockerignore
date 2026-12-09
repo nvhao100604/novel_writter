@@ -1,0 +1,25 @@
+# Dependencies & build artifacts
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/out
+**/*.tsbuildinfo
+
+# Environment & local secrets (never bake into Docker image)
+.env
+.env.local
+.env.*.local
+**/.env
+**/.env.local
+**/.env.*.local
+.neon
+
+# VCS, logs & docs
+.git
+.gitignore
+**/*.log
+README.md
+checklist.md
+docs
+docker-compose.yml

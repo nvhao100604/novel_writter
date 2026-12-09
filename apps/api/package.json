@@ -9,21 +9,24 @@
     "start": "node dist/entrypoints/node.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "tsc -p tsconfig.json && drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push",
+    "db:push": "tsc -p tsconfig.json && drizzle-kit push",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.8",
     "@neondatabase/serverless": "^0.10.4",
     "@repo/contracts": "workspace:*",
+    "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.40.0",
     "hono": "^4.7.4",
+    "jose": "^6.3.1",
     "pg": "^8.13.3"
   },
   "devDependencies": {
     "@repo/tsconfig": "workspace:*",
+    "@types/bcryptjs": "^3.0.0",
     "@types/node": "^22.13.0",
     "@types/pg": "^8.11.11",
     "drizzle-kit": "^0.30.5",

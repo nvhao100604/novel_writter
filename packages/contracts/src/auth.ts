@@ -3,6 +3,7 @@ import { z } from "zod";
 export const usernameSchema = z
   .string()
   .trim()
+  .toLowerCase()
   .min(3, "Username must have at least 3 characters")
   .max(64, "Username must have at most 64 characters")
   .regex(
@@ -16,14 +17,14 @@ export const passwordSchema = z
   .max(128, "Password must have at most 128 characters");
 
 export const registerInputSchema = z.object({
-  email: z.string().trim().email("Email is not valid").max(255).toLowerCase(),
-  username: usernameSchema.transform((val) => val.toLowerCase()),
+  email: z.string().trim().toLowerCase().email("Email is not valid").max(255),
+  username: usernameSchema,
   password: passwordSchema,
   displayName: z
     .string()
     .trim()
-    .min(1, "Username can't be empty")
-    .max(128, "Username must have at most 128 characters")
+    .min(1, "Display name can't be empty")
+    .max(128, "Display name must have at most 128 characters")
     .optional(),
 });
 
@@ -31,9 +32,9 @@ export const loginInputSchema = z.object({
   identifier: z
     .string()
     .trim()
+    .toLowerCase()
     .min(1, "Please enter your email or username")
-    .max(255)
-    .transform((val) => val.toLowerCase()),
+    .max(255),
   password: z.string().min(1, "Please enter your password"),
 });
 
@@ -69,6 +70,17 @@ export const publicAuthorSchema = z.object({
 });
 
 export const authResponseSchema = z.object({
+  accessToken: z.string().min(1),
+  user: userProfileSchema,
+});
+
+export const refreshResponseSchema = authResponseSchema;
+
+export const logoutResponseSchema = z.object({
+  success: z.literal(true),
+});
+
+export const meResponseSchema = z.object({
   user: userProfileSchema,
 });
 
@@ -78,3 +90,6 @@ export type UpdateProfileInput = z.infer<typeof updateProfileInputSchema>;
 export type UserProfile = z.infer<typeof userProfileSchema>;
 export type PublicAuthor = z.infer<typeof publicAuthorSchema>;
 export type AuthResponse = z.infer<typeof authResponseSchema>;
+export type RefreshResponse = z.infer<typeof refreshResponseSchema>;
+export type LogoutResponse = z.infer<typeof logoutResponseSchema>;
+export type MeResponse = z.infer<typeof meResponseSchema>;

@@ -19,8 +19,9 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080
 
-COPY --from=builder /prod/api ./
-COPY --from=builder /app/apps/api/dist ./dist
+COPY --from=builder --chown=node:node /prod/api ./
+COPY --from=builder --chown=node:node /app/apps/api/dist ./dist
 
+USER node
 EXPOSE 8080
 CMD ["node", "dist/entrypoints/node.js"]

@@ -1,13 +1,14 @@
 import { neon } from "@neondatabase/serverless";
 import { sql } from "drizzle-orm";
-import { drizzle as drizzleNeon, type NeonHttpDatabase } from "drizzle-orm/neon-http";
-import { drizzle as drizzleNode, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { drizzle as drizzleNeon } from "drizzle-orm/neon-http";
+import { drizzle as drizzleNode } from "drizzle-orm/node-postgres";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import pg from "pg";
 import { schema } from "./schema.js";
 
 const { Pool } = pg;
 
-export type Database = NodePgDatabase<typeof schema> | NeonHttpDatabase<typeof schema>;
+export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 let cachedDb: Database | null = null;
 let cachedPool: pg.Pool | null = null;
@@ -47,8 +48,13 @@ export async function checkDbHealth(): Promise<{
   database: string;
 }> {
   const db = getDb();
-  const result = await db.execute(sql`select current_database() as db`);
-  const rows = "rows" in result ? result.rows : result;
+  const result: unknown = await db.execute(sql`select current_database() as db`);
+  const rows =
+    result && typeof result === "object" && "rows" in result && Array.isArray(result.rows)
+      ? result.rows
+      : Array.isArray(result)
+        ? result
+        : [];
   const firstRow = rows[0] as { db?: string } | undefined;
 
   return {

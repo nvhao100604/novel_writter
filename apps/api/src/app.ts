@@ -2,7 +2,10 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import type { ApiErrorResponse } from "@repo/contracts";
+import { getCorsOrigins } from "./infrastructure/config.js";
 import { checkDbHealth } from "./infrastructure/db/index.js";
+import { AppError } from "./infrastructure/http/errors.js";
+import { appLogger } from "./infrastructure/logger.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { chaptersRoutes } from "./modules/chapters/routes.js";
 import { libraryRoutes } from "./modules/library/routes.js";
@@ -17,7 +20,13 @@ export function createApp() {
   app.use(
     "*",
     cors({
-      origin: process.env.CORS_ORIGIN ?? "*",
+      origin: (origin) => {
+        if (!origin) {
+          return undefined;
+        }
+        const allowedOrigins = getCorsOrigins();
+        return allowedOrigins.includes(origin) ? origin : undefined;
+      },
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allowHeaders: ["Content-Type", "Authorization"],
       credentials: true,
@@ -67,11 +76,29 @@ export function createApp() {
   });
 
   app.onError((err, c) => {
-    console.error("[API Error]", err);
+    if (err instanceof AppError) {
+      const body: ApiErrorResponse = {
+        error: {
+          code: err.code,
+          message: err.message,
+          ...(err.details !== undefined ? { details: err.details } : {}),
+        },
+      };
+      return c.json(body, err.status);
+    }
+
+    appLogger.error("Unhandled API error", {
+      module: "http",
+      action: "onError",
+      method: c.req.method,
+      path: c.req.path,
+      errorName: err instanceof Error ? err.name : "UnknownError",
+    });
+
     const body: ApiErrorResponse = {
       error: {
         code: "INTERNAL_SERVER_ERROR",
-        message: err.message || "Unexpected server error",
+        message: "Unexpected server error",
       },
     };
     return c.json(body, 500);
