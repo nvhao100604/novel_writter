@@ -1,6 +1,7 @@
 "use client";
 
-import { BookMarked, BookOpen, Feather } from "lucide-react";
+import { BookMarked, Feather } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AuthNav } from "@/components/auth/auth-nav";
@@ -31,17 +32,19 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-30 bg-[#2A0800] text-[#F2E8D2] shadow-[0_4px_16px_rgba(42,8,0,0.22)]">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
         <Link
           href="/"
-          className="group inline-flex items-center gap-2.5 font-serif text-lg font-bold tracking-tight text-[#F2E8D2] transition hover:text-[#F2E8D2]/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B6E0B6]"
+          className="-my-4 inline-flex shrink-0 items-center transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B6E0B6] sm:-my-5"
         >
-          <BookOpen
-            aria-hidden="true"
-            className="h-5 w-5 text-[#F2E8D2] transition-transform duration-200 group-hover:scale-105"
-            strokeWidth={1.85}
+          <Image
+            src="/images/novel-platform-logo.png"
+            alt="Novel Platform"
+            width={400}
+            height={225}
+            priority
+            className="h-20 w-auto object-contain sm:h-24"
           />
-          <span>Novel Platform</span>
         </Link>
 
         <div className="flex items-center gap-5 font-sans text-sm font-medium">

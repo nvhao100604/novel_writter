@@ -1,277 +1,310 @@
 "use client";
 
-import type { UserProfile } from "@repo/contracts";
+import type { NovelItem, NovelStatus } from "@repo/contracts";
+import { BookOpen, Feather, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useAuth } from "@/components/auth/auth-provider";
-import { ApiClientError, getApiBaseUrl, hasAccessToken } from "@/lib/api-client";
+import { useState } from "react";
+import { useNovelMutations, useStudioNovels } from "@/hooks";
+import { ApiClientError } from "@/lib/api-client";
+
+const STATUS_FILTERS: Array<{ value: NovelStatus | "all"; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "draft", label: "Draft" },
+  { value: "ongoing", label: "Ongoing" },
+  { value: "completed", label: "Completed" },
+  { value: "hiatus", label: "Hiatus" },
+];
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
 
 export default function StudioDashboardPage() {
-  const { user, status, fetchMe, refreshSession, logout } = useAuth();
-  const router = useRouter();
+  const [statusFilter, setStatusFilter] = useState<NovelStatus | "all">("all");
+  const [page, setPage] = useState(1);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [busyAction, setBusyAction] = useState<"me" | "refresh" | "logout" | null>(null);
+  const query = {
+    page,
+    limit: 12,
+    ...(statusFilter !== "all" ? { status: statusFilter } : {}),
+  };
 
-  useEffect(() => {
-    if (status === "unauthenticated") {
-      router.replace("/login");
-    }
-  }, [status, router]);
+  const { data, error, isLoading, mutate } = useStudioNovels(query);
+  const { deleteNovel } = useNovelMutations();
 
-  useEffect(() => {
-    if (status !== "authenticated") return;
-
-    let active = true;
-    setBusyAction("me");
-    setActionError(null);
-
-    fetchMe()
-      .then((me) => {
-        if (!active) return;
-        setProfile(me);
-      })
-      .catch((error) => {
-        if (!active) return;
-        if (error instanceof ApiClientError && error.status === 401) {
-          router.replace("/login");
-          return;
-        }
-        setActionError(
-          error instanceof ApiClientError
-            ? `${error.message} (${error.status})`
-            : "Failed to load current user profile.",
-        );
-      })
-      .finally(() => {
-        if (active) setBusyAction(null);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [status, fetchMe, router]);
-
-  async function handleFetchMe() {
-    setBusyAction("me");
-    setActionMessage(null);
-    setActionError(null);
+  async function handleConfirmDelete(novel: NovelItem) {
+    setDeletingId(novel.id);
+    setDeleteError(null);
     try {
-      const me = await fetchMe();
-      setProfile(me);
-      setActionMessage(`GET /api/auth/me succeeded at ${new Date().toLocaleTimeString()}.`);
-    } catch (error) {
-      if (error instanceof ApiClientError && error.status === 401) {
-        router.replace("/login");
-        return;
-      }
-      setActionError(
-        error instanceof ApiClientError
-          ? `${error.message} (${error.status})`
-          : "Failed to call GET /api/auth/me.",
+      await deleteNovel(novel.id, novel.slug);
+      setConfirmDeleteId(null);
+    } catch (err) {
+      setDeleteError(
+        err instanceof ApiClientError
+          ? `${err.message} (${err.status})`
+          : "Unable to delete novel. Please try again.",
       );
     } finally {
-      setBusyAction(null);
+      setDeletingId(null);
     }
   }
 
-  async function handleRefresh() {
-    setBusyAction("refresh");
-    setActionMessage(null);
-    setActionError(null);
-    try {
-      const refreshedUser = await refreshSession();
-      if (!refreshedUser) {
-        router.replace("/login");
-        return;
-      }
-      setProfile(refreshedUser);
-      setActionMessage(
-        `POST /api/auth/refresh succeeded at ${new Date().toLocaleTimeString()}. Access token rotated in memory.`,
-      );
-    } catch (error) {
-      setActionError(
-        error instanceof ApiClientError
-          ? `${error.message} (${error.status})`
-          : "Failed to refresh session.",
-      );
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
-  async function handleLogout() {
-    setBusyAction("logout");
-    setActionMessage(null);
-    setActionError(null);
-    try {
-      await logout();
-      router.push("/login");
-    } catch (error) {
-      setActionError(
-        error instanceof ApiClientError
-          ? `${error.message} (${error.status})`
-          : "Failed to log out.",
-      );
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
-  if (status === "loading") {
-    return (
-      <div className="aged-paper-card rounded-xl p-6 text-sm text-[#775144]">
-        Restoring session from HttpOnly cookie...
-      </div>
-    );
-  }
-
-  if (status === "unauthenticated") {
-    return (
-      <div className="aged-paper-card rounded-xl p-6 text-sm text-[#775144]">
-        Redirecting to login...
-      </div>
-    );
-  }
-
-  const activeUser = profile ?? user;
+  const novels = data?.items ?? [];
+  const pagination = data?.pagination;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2A0800]/25 pb-5">
+    <div className="space-y-7">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#2A0800]/12 pb-6">
         <div>
-          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#2A0800]">
-            Author Studio
+          <h1 className="font-serif text-3xl font-bold tracking-tight text-[#2A0800]">
+            Your Manuscripts
           </h1>
-          <p className="mt-1 text-sm text-[#775144]">
-            Protected workspace connected to{" "}
-            <code className="font-mono text-[#2A0800]">{getApiBaseUrl()}</code>.
+          <p className="mt-2 max-w-xl font-sans text-sm font-medium leading-relaxed text-[#2A0800]/75">
+            Create, organize volumes, and draft chapters for your novels in one archival
+            workspace.
           </p>
         </div>
+
         <Link
           href="/studio/novels/new"
-          className="rounded-lg bg-[#775144] px-4 py-2 text-sm font-semibold text-[#F2E8D2] transition hover:bg-[#775144]/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#775144]"
+          className="inline-flex items-center gap-2 rounded-md border-0 bg-[#775144] px-4 py-2.5 font-sans text-sm font-semibold text-[#F2E8D2] shadow-[0_6px_16px_rgba(42,8,0,0.16)] transition hover:bg-[#5e3f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A0800]"
         >
-          + Create Novel
+          <Plus aria-hidden="true" className="h-4 w-4" />
+          <span>New Novel</span>
         </Link>
       </div>
 
-      <section className="aged-paper-card space-y-4 rounded-xl p-6">
-        <div
-          aria-hidden="true"
-          className="aged-paper-grain pointer-events-none absolute inset-0 opacity-[0.035]"
-        />
-        <div className="relative flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-serif text-base font-bold text-[#2A0800]">
-              Authenticated Session
-            </h2>
-            <p className="text-xs text-[#775144]">
-              In-memory access token: {hasAccessToken() ? "present" : "missing"} · Refresh token:
-              HttpOnly cookie
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+      {/* Status Filter Bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        {STATUS_FILTERS.map((filter) => {
+          const isActive = statusFilter === filter.value;
+          return (
             <button
+              key={filter.value}
               type="button"
-              onClick={handleFetchMe}
-              disabled={busyAction !== null}
-              className="rounded-lg border border-[#775144]/35 bg-[#F2E8D2]/60 px-3 py-1.5 text-xs font-medium text-[#2A0800] transition hover:border-[#775144] hover:text-[#775144] disabled:opacity-50"
+              onClick={() => {
+                setStatusFilter(filter.value);
+                setPage(1);
+              }}
+              className={`rounded-full px-3.5 py-1.5 font-sans text-xs font-semibold uppercase tracking-wider transition ${
+                isActive
+                  ? "bg-[#2A0800] text-[#F2E8D2]"
+                  : "bg-[#2A0800]/10 text-[#2A0800]/80 hover:bg-[#2A0800]/18"
+              }`}
             >
-              {busyAction === "me" ? "Loading /me..." : "Test GET /me"}
+              {filter.label}
             </button>
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={busyAction !== null}
-              className="rounded-lg border border-[#775144]/35 bg-[#F2E8D2]/60 px-3 py-1.5 text-xs font-medium text-[#2A0800] transition hover:border-[#775144] hover:text-[#775144] disabled:opacity-50"
-            >
-              {busyAction === "refresh" ? "Refreshing..." : "Refresh Token"}
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={busyAction !== null}
-              className="rounded-lg bg-[#2A0800] px-3 py-1.5 text-xs font-medium text-[#F2E8D2] transition hover:bg-[#2A0800]/85 disabled:opacity-50"
-            >
-              {busyAction === "logout" ? "Signing out..." : "Logout"}
-            </button>
-          </div>
-        </div>
-
-        {actionMessage ? (
-          <div className="relative rounded-lg border border-[#775144]/25 bg-[#775144]/8 px-3.5 py-2 text-xs text-[#775144]">
-            {actionMessage}
-          </div>
-        ) : null}
-
-        {actionError ? (
-          <div
-            role="alert"
-            className="relative rounded-lg border border-red-800/25 bg-red-900/8 px-3.5 py-2 text-xs text-red-900"
-          >
-            {actionError}
-          </div>
-        ) : null}
-
-        {activeUser ? (
-          <dl className="relative grid gap-3 border-t border-[#775144]/20 pt-4 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs font-medium text-[#775144]">User ID</dt>
-              <dd className="mt-0.5 font-mono text-xs text-[#2A0800]">{activeUser.id}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[#775144]">Username</dt>
-              <dd className="mt-0.5 text-[#2A0800]">@{activeUser.username}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[#775144]">Email</dt>
-              <dd className="mt-0.5 text-[#2A0800]">{activeUser.email}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[#775144]">Display Name</dt>
-              <dd className="mt-0.5 text-[#2A0800]">{activeUser.displayName ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[#775144]">Created At</dt>
-              <dd className="mt-0.5 text-xs text-[#2A0800]/85">
-                {new Date(activeUser.createdAt).toLocaleString()}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-[#775144]">Updated At</dt>
-              <dd className="mt-0.5 text-xs text-[#2A0800]/85">
-                {new Date(activeUser.updatedAt).toLocaleString()}
-              </dd>
-            </div>
-          </dl>
-        ) : null}
-      </section>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="aged-paper-card rounded-xl p-6">
-          <h2 className="font-serif font-bold text-[#2A0800]">My Novels</h2>
-          <p className="mt-1 text-sm text-[#775144]">
-            Placeholder list for author novels.
-          </p>
-        </div>
-        <div className="aged-paper-card rounded-xl p-6">
-          <h2 className="font-serif font-bold text-[#2A0800]">Recent Drafts</h2>
-          <p className="mt-1 text-sm text-[#775144]">
-            Jump straight into the{" "}
-            <Link
-              href="/studio/editor"
-              className="font-semibold text-[#775144] underline decoration-[#775144]/40 underline-offset-4 hover:decoration-[#775144]"
-            >
-              chapter editor
-            </Link>
-            .
-          </p>
-        </div>
+          );
+        })}
       </div>
+
+      {deleteError ? (
+        <div
+          role="alert"
+          className="aged-paper-card rounded-xl px-5 py-3.5 text-sm font-medium text-red-900"
+        >
+          {deleteError}
+        </div>
+      ) : null}
+
+      {/* Loading Skeleton */}
+      {isLoading ? (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="aged-paper-card rounded-xl p-6 space-y-4">
+              <div className="h-5 w-3/4 rounded bg-[#2A0800]/10" />
+              <div className="h-3.5 w-1/2 rounded bg-[#2A0800]/8" />
+              <div className="h-14 w-full rounded bg-[#2A0800]/6" />
+              <div className="flex justify-between pt-3 border-t border-[#2A0800]/10">
+                <div className="h-6 w-20 rounded-full bg-[#2A0800]/8" />
+                <div className="h-8 w-24 rounded-md bg-[#2A0800]/10" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        /* Error State */
+        <div className="aged-paper-card rounded-xl p-8 text-center">
+          <p className="font-serif text-lg font-bold text-[#2A0800]">
+            Unable to load your novels
+          </p>
+          <p className="mt-1.5 text-sm text-[#775144]">
+            {error instanceof ApiClientError
+              ? `${error.message} (${error.status})`
+              : "Please check your connection and try again."}
+          </p>
+          <button
+            type="button"
+            onClick={() => void mutate()}
+            className="mt-5 rounded-md bg-[#775144] px-4 py-2 text-xs font-semibold text-[#F2E8D2] transition hover:bg-[#5e3f35]"
+          >
+            Retry
+          </button>
+        </div>
+      ) : novels.length === 0 ? (
+        /* Empty State */
+        <div className="aged-paper-card rounded-xl px-8 py-12 text-center">
+          <div
+            aria-hidden="true"
+            className="aged-paper-grain pointer-events-none absolute inset-0 opacity-[0.04]"
+          />
+          <div className="relative mx-auto max-w-md space-y-4">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#2A0800]/8 text-[#775144]">
+              <Feather aria-hidden="true" className="h-6 w-6" strokeWidth={1.7} />
+            </div>
+            <h2 className="font-serif text-xl font-bold text-[#2A0800]">
+              {statusFilter === "all"
+                ? "Start your first novel"
+                : `No ${statusFilter} novels yet`}
+            </h2>
+            <p className="text-sm leading-relaxed text-[#775144]">
+              {statusFilter === "all"
+                ? "Every great story begins with a single title page. Create your first manuscript to organize volumes and draft chapters."
+                : "You don't have any novels in this status yet. Switch filters or start a new manuscript."}
+            </p>
+            <div className="pt-2">
+              <Link
+                href="/studio/novels/new"
+                className="inline-flex items-center gap-2 rounded-md bg-[#775144] px-5 py-2.5 text-sm font-semibold text-[#F2E8D2] transition hover:bg-[#5e3f35]"
+              >
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                <span>Create First Novel</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Novels Grid */
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {novels.map((novel) => {
+            const isConfirming = confirmDeleteId === novel.id;
+            const isDeleting = deletingId === novel.id;
+
+            return (
+              <article
+                key={novel.id}
+                className="aged-paper-card flex flex-col rounded-xl p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[inset_0_0_32px_rgba(42,8,0,0.08),0_14px_28px_rgba(42,8,0,0.16)]"
+              >
+                <div
+                  aria-hidden="true"
+                  className="aged-paper-grain pointer-events-none absolute inset-0 opacity-[0.04]"
+                />
+
+                <div className="relative flex items-start justify-between gap-3">
+                  <span className="inline-flex items-center rounded-full bg-[#2A0800]/8 px-3 py-1 font-sans text-[11px] font-semibold uppercase tracking-wider text-[#775144]">
+                    {novel.status}
+                  </span>
+                  <span className="font-sans text-[11px] text-[#775144]">
+                    Updated {formatDate(novel.updatedAt)}
+                  </span>
+                </div>
+
+                <div className="relative mt-4 flex-1 space-y-2">
+                  <h2 className="font-serif text-xl font-bold leading-snug tracking-tight text-[#2A0800]">
+                    <Link
+                      href={`/studio/novels/${novel.id}`}
+                      className="transition hover:text-[#775144]"
+                    >
+                      {novel.title}
+                    </Link>
+                  </h2>
+                  <p className="truncate font-mono text-xs text-[#775144]">
+                    /novels/{novel.slug}
+                  </p>
+                  <p className="line-clamp-3 pt-1 font-serif text-sm leading-relaxed text-[#2A0800]/85">
+                    {novel.synopsis?.trim() || "No synopsis added yet."}
+                  </p>
+                </div>
+
+                {/* Footer Actions */}
+                <div className="relative mt-5 border-t border-[#2A0800]/10 pt-3.5">
+                  {isConfirming ? (
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-medium text-[#2A0800]">
+                        Delete this novel and all its chapters?
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleConfirmDelete(novel)}
+                          disabled={isDeleting}
+                          className="rounded-md bg-[#2A0800] px-3 py-1.5 text-xs font-semibold text-[#F2E8D2] transition hover:bg-[#2A0800]/85 disabled:opacity-50"
+                        >
+                          {isDeleting ? "Deleting..." : "Confirm Delete"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          disabled={isDeleting}
+                          className="rounded-md bg-[#2A0800]/8 px-3 py-1.5 text-xs font-medium text-[#775144] transition hover:bg-[#2A0800]/14 hover:text-[#2A0800]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        href={`/studio/novels/${novel.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-[#775144] px-3.5 py-1.5 font-sans text-xs font-semibold text-[#F2E8D2] transition hover:bg-[#5e3f35]"
+                      >
+                        <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
+                        <span>Manage</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteError(null);
+                          setConfirmDeleteId(novel.id);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md bg-[#2A0800]/6 px-3 py-1.5 font-sans text-xs font-medium text-[#775144] transition hover:bg-[#2A0800]/14 hover:text-[#2A0800]"
+                      >
+                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {pagination && pagination.totalPages > 1 ? (
+        <div className="flex items-center justify-between pt-2">
+          <span className="font-sans text-xs font-medium text-[#2A0800]/75">
+            Page {pagination.page} of {pagination.totalPages} ({pagination.total} novels)
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={pagination.page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="rounded-md bg-[#F2E8D2] px-3 py-1.5 text-xs font-semibold text-[#2A0800] shadow-xs transition hover:bg-[#EADEC4] disabled:opacity-45"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={pagination.page >= pagination.totalPages}
+              onClick={() => setPage((p) => p + 1)}
+              className="rounded-md bg-[#F2E8D2] px-3 py-1.5 text-xs font-semibold text-[#2A0800] shadow-xs transition hover:bg-[#EADEC4] disabled:opacity-45"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

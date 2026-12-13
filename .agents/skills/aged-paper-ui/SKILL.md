@@ -30,7 +30,7 @@ Always use the semantic CSS variables / Tailwind v4 tokens in `apps/web/src/app/
 ## 2. Literary Icons (`lucide-react`)
 
 Use literary book and writing icons — **never** use generic `Pencil` or `Edit` icons:
-- **Brand Logo ("Novel Platform"):** `BookOpen` in `#F2E8D2`.
+- **Brand Logo ("Novel Platform"):** Custom transparent parchment scroll graphic `/images/novel-platform-logo.png` rendered via `next/image` (`priority`, `h-11 w-auto object-contain`, `hover:opacity-90`). Use `BookOpen` elsewhere for reading/catalog motifs.
 - **Studio Nav / Writing Actions:** `Feather` quill icon (`w-4 h-4`).
 - **Library Nav / Bookshelf:** `BookMarked` (or `Library`).
 

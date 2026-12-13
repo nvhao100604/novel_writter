@@ -17,6 +17,13 @@ export {
   type UseChapterAutoSaveOptions,
 } from "./use-chapters";
 export {
+  useChapterEditorController,
+  type EditorSaveStatus,
+  type EditorPublishStatus,
+  type UseChapterEditorControllerOptions,
+  type UseChapterEditorControllerResult,
+} from "./use-chapter-editor-controller";
+export {
   useBookshelf,
   useReadingProgressList,
   useNovelProgress,
