@@ -11,6 +11,7 @@ import {
   ArrowRight,
   ArrowUp,
   BookOpen,
+  BookPlus,
   Check,
   Feather,
   Image as ImageIcon,
@@ -195,6 +196,15 @@ export function VolumesChaptersOrganizer({
   const [newTocChapterTitle, setNewTocChapterTitle] = useState("");
   const [creatingTocChapter, setCreatingTocChapter] = useState(false);
 
+  // Loose manuscript folio: quick-add unassigned draft & "Xếp vào tập" popover
+  const [addingLooseDraft, setAddingLooseDraft] = useState(false);
+  const [newLooseDraftTitle, setNewLooseDraftTitle] = useState("");
+  const [creatingLooseDraft, setCreatingLooseDraft] = useState(false);
+  const [assignPopoverChapterId, setAssignPopoverChapterId] = useState<string | null>(
+    null,
+  );
+  const assignPopoverRef = useRef<HTMLDivElement | null>(null);
+
   const [confirmDeleteChapterId, setConfirmDeleteChapterId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -276,6 +286,33 @@ export function VolumesChaptersOrganizer({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [volumeMenuOpen]);
+
+  // Close the loose-manuscript "Xếp vào tập" popover on outside click or Escape.
+  useEffect(() => {
+    if (!assignPopoverChapterId) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        assignPopoverRef.current &&
+        !assignPopoverRef.current.contains(event.target as Node)
+      ) {
+        setAssignPopoverChapterId(null);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setAssignPopoverChapterId(null);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [assignPopoverChapterId]);
 
   function handleSelectVolume(volumeId: string | null) {
     setRenamingVolumeId(null);
@@ -423,6 +460,27 @@ export function VolumesChaptersOrganizer({
       handleError(err, "Không thể tạo chương mới.");
     } finally {
       setCreatingTocChapter(false);
+    }
+  }
+
+  async function handleCreateLooseDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = newLooseDraftTitle.trim();
+    if (!trimmed) return;
+
+    setCreatingLooseDraft(true);
+    setActionError(null);
+    try {
+      await createChapter({
+        title: trimmed,
+        volumeId: null,
+      });
+      setNewLooseDraftTitle("");
+      setAddingLooseDraft(false);
+    } catch (err) {
+      handleError(err, "Không thể tạo bản thảo mới.");
+    } finally {
+      setCreatingLooseDraft(false);
     }
   }
 
@@ -668,9 +726,6 @@ export function VolumesChaptersOrganizer({
     0,
   );
   const unassignedChapters = chapters.filter((ch) => ch.volumeId === null);
-  const allUnassignedAreDrafts =
-    unassignedChapters.length > 0 &&
-    unassignedChapters.every((ch) => ch.status === "draft");
 
   const ribbonTargetId = hoveredVolumeId ?? selectedVolumeId;
   const ribbonIndex = ribbonTargetId
@@ -1346,121 +1401,240 @@ export function VolumesChaptersOrganizer({
         </div>
       )}
 
-      {/* 3. Lightweight Temporary Notice (rendered ONLY when unassigned chapters exist) */}
-      {unassignedChapters.length > 0 ? (
-        <section className="rounded-lg border-0 bg-[#F2E8D2]/85 px-5 py-4 shadow-[0_6px_18px_rgba(42,8,0,0.08)]">
-          <div className="space-y-3">
-            <h3 className="font-sans text-xs font-semibold text-[#2A0800]">
-              {allUnassignedAreDrafts
-                ? `Có ${unassignedChapters.length} chương nháp chưa được đưa vào tập nào`
-                : `Có ${unassignedChapters.length} chương chưa được đưa vào tập nào`}
-            </h3>
+      {/* 3. Loose Manuscript Folio & Appendix ("Xấp bản thảo rời") */}
+      <section className="relative rounded-md border-0 bg-[#F4EAD5] p-8 shadow-[0_4px_0_-1px_#e4d4b7,0_8px_0_-2px_#d6c29f,0_16px_32px_rgba(42,8,0,0.16)] sm:p-10">
+        {/* Matte archival paper backdrop clipped cleanly to rounded corners */}
+        <div
+          aria-hidden="true"
+          className="vintage-book-page pointer-events-none absolute inset-0 overflow-hidden rounded-md"
+        />
 
-            <ul className="divide-y divide-[#2A0800]/10">
+        <div className="relative z-10">
+          {/* Literary Section Header & Quick-Add Action */}
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h3 className="font-serif text-2xl font-bold tracking-tight text-[#2A0800]">
+                  Phụ lục &amp; Bản thảo rời
+                </h3>
+                <span className="inline-flex items-center rounded-full border-0 bg-[#2A0800]/8 px-2.5 py-0.5 font-sans text-xs font-medium text-[#775144]">
+                  {unassignedChapters.length} bản thảo
+                </span>
+              </div>
+              <p className="font-sans text-sm text-[#775144]">
+                Nơi lưu các chương ngoại truyện, ý tưởng nháp hoặc bản thảo chưa xếp vào
+                tập nào.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setAddingLooseDraft((open) => !open)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-[#2D5A3D] px-4 py-2 font-sans text-sm font-medium text-[#F2E8D2] shadow-xs transition-colors hover:bg-[#22452E] active:translate-y-px"
+            >
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              <span>Viết bản thảo mới</span>
+            </button>
+          </div>
+
+          {/* Inline Quick-Add Loose Draft Sheet */}
+          {addingLooseDraft ? (
+            <form
+              onSubmit={handleCreateLooseDraft}
+              className="mt-5 flex flex-wrap items-center gap-3 rounded-md border-0 bg-[#FBF8F1] p-4 shadow-[0_3px_10px_rgba(42,8,0,0.07)]"
+            >
+              <input
+                type="text"
+                autoFocus
+                required
+                value={newLooseDraftTitle}
+                onChange={(e) => setNewLooseDraftTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setAddingLooseDraft(false);
+                    setNewLooseDraftTitle("");
+                  }
+                }}
+                placeholder="Đặt tiêu đề cho bản thảo mới..."
+                className="min-w-0 flex-1 rounded-md border-0 bg-[#F2E8D2]/60 px-3.5 py-2 font-serif text-sm text-[#2A0800] placeholder:italic placeholder:text-[#775144]/65 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
+              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={creatingLooseDraft || !newLooseDraftTitle.trim()}
+                  className="cursor-pointer rounded-md border-0 bg-[#2D5A3D] px-4 py-2 font-sans text-xs font-semibold text-[#F2E8D2] shadow-xs transition-colors hover:bg-[#22452E] disabled:opacity-50"
+                >
+                  {creatingLooseDraft ? "Đang tạo..." : "Tạo bản thảo"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddingLooseDraft(false);
+                    setNewLooseDraftTitle("");
+                  }}
+                  className="cursor-pointer rounded-md border-0 bg-[#2A0800]/8 px-3 py-2 font-sans text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/15"
+                >
+                  Hủy
+                </button>
+              </div>
+            </form>
+          ) : null}
+
+          {/* 2-Column Grid of Loose Ivory Manuscript Cards */}
+          {unassignedChapters.length === 0 ? (
+            <p className="mt-6 font-serif text-sm italic text-[#775144]">
+              Chưa có bản thảo rời nào. Nhấn &ldquo;+ Viết bản thảo mới&rdquo; khi bạn
+              muốn ghi nhanh một ngoại truyện hoặc chương nháp độc lập.
+            </p>
+          ) : (
+            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
               {unassignedChapters.map((chapter) => {
                 const isBusy = busyId === chapter.id;
                 const isConfirming = confirmDeleteChapterId === chapter.id;
+                const isAssignOpen = assignPopoverChapterId === chapter.id;
 
                 return (
-                  <li key={chapter.id} className="py-2.5 first:pt-1 last:pb-0">
+                  <article
+                    key={chapter.id}
+                    className={`relative flex flex-col justify-between gap-4 rounded-md border-0 bg-[#FBF8F1] p-5 shadow-[0_3px_10px_rgba(42,8,0,0.07)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_18px_rgba(42,8,0,0.12)] ${
+                      isAssignOpen ? "z-20" : "z-0"
+                    }`}
+                  >
                     {isConfirming ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[#EADEC4]/85 px-3 py-2">
-                        <span className="font-sans text-xs font-medium text-[#2A0800]">
-                          Xóa chương &ldquo;{chapter.title}&rdquo;?
-                        </span>
+                      <div className="flex flex-1 flex-col justify-between gap-4">
+                        <div className="space-y-1">
+                          <p className="font-serif text-base font-bold text-[#2A0800]">
+                            Xóa bản thảo &ldquo;{chapter.title}&rdquo;?
+                          </p>
+                          <p className="font-sans text-xs text-[#775144]">
+                            Hành động này không thể hoàn tác.
+                          </p>
+                        </div>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleDeleteChapter(chapter.id)}
-                            className="cursor-pointer rounded-md bg-[#9E2A2B] px-2.5 py-1 text-xs font-semibold text-[#FBF8F1] transition-colors hover:bg-[#7f2021] disabled:opacity-50"
+                            className="cursor-pointer rounded-md border-0 bg-[#9E2A2B] px-3.5 py-2 font-sans text-xs font-semibold text-[#FBF8F1] transition-colors hover:bg-[#7f2021] disabled:opacity-50"
                           >
-                            Xác nhận
+                            Xác nhận xóa
                           </button>
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => setConfirmDeleteChapterId(null)}
-                            className="cursor-pointer rounded-md bg-[#2A0800]/8 px-2.5 py-1 text-xs font-medium text-[#775144] transition hover:bg-[#2A0800]/14"
+                            className="cursor-pointer rounded-md border-0 bg-[#2A0800]/8 px-3.5 py-2 font-sans text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/15"
                           >
                             Hủy
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="truncate font-serif text-sm font-semibold text-[#2A0800]">
-                            {chapter.title}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[11px] text-[#775144]">
-                            <span className="inline-flex items-center rounded-full border-0 bg-[#2A0800]/8 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#775144]">
+                      <>
+                        {/* Top: Serif Title + Borderless Status Pill + Metadata */}
+                        <div className="space-y-2">
+                          <div className="flex items-start justify-between gap-3">
+                            <h4 className="font-serif text-lg font-bold leading-snug text-[#2A0800]">
+                              {chapter.title}
+                            </h4>
+                            <span className="shrink-0 rounded-full border-0 bg-[#2A0800]/8 px-2.5 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-wider text-[#775144]">
                               {chapter.status === "published"
                                 ? "Đã xuất bản"
                                 : "Bản nháp"}
                             </span>
-                            <span aria-hidden="true" className="text-[#775144]/45">
-                              ·
-                            </span>
-                            <span>{chapter.wordCount.toLocaleString("vi-VN")} từ</span>
-                            <span aria-hidden="true" className="text-[#775144]/45">
-                              ·
-                            </span>
-                            <span>Cập nhật {formatViDate(chapter.updatedAt)}</span>
                           </div>
+                          <p className="font-sans text-xs text-[#775144]">
+                            {chapter.wordCount.toLocaleString("vi-VN")} từ · Cập nhật{" "}
+                            {formatViDate(chapter.updatedAt)}
+                          </p>
                         </div>
 
-                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                          <select
-                            aria-label={`Đưa chương ${chapter.title} vào tập`}
-                            value=""
-                            disabled={isBusy || volumes.length === 0}
-                            onChange={(e) => {
-                              if (e.target.value) {
-                                void handleAssignChapterVolume(chapter.id, e.target.value);
-                              }
-                            }}
-                            className="cursor-pointer rounded-md border-0 bg-[#FBF8F1] px-2.5 py-1 font-sans text-xs font-medium text-[#2A0800] focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            <option value="">
-                              {volumes.length > 0
-                                ? "Đưa vào tập..."
-                                : "Hãy tạo tập trước"}
-                            </option>
-                            {volumes.map((vol, vIdx) => (
-                              <option key={vol.id} value={vol.id}>
-                                Tập {toRoman(vIdx)}: {vol.title}
-                              </option>
-                            ))}
-                          </select>
+                        {/* Bottom Action Row: Xếp vào tập popover + Viết tiếp + Delete */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div
+                              ref={isAssignOpen ? assignPopoverRef : undefined}
+                              className="relative"
+                            >
+                              <button
+                                type="button"
+                                aria-haspopup="menu"
+                                aria-expanded={isAssignOpen}
+                                disabled={isBusy}
+                                onClick={() =>
+                                  setAssignPopoverChapterId((prev) =>
+                                    prev === chapter.id ? null : chapter.id,
+                                  )
+                                }
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 bg-[#2A0800]/8 px-3 py-2 font-sans text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/15 disabled:opacity-50"
+                              >
+                                <BookPlus aria-hidden="true" className="h-3.5 w-3.5" />
+                                <span>Xếp vào tập</span>
+                              </button>
 
-                          <Link
-                            href={`/studio/editor?novelId=${novelId}&chapterId=${chapter.id}`}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#A24936] px-2.5 py-1 font-sans text-xs font-semibold text-[#F2E8D2] shadow-xs transition-colors hover:bg-[#873A2A]"
-                          >
-                            <Feather aria-hidden="true" className="h-3 w-3" />
-                            <span>Viết</span>
-                          </Link>
+                              {isAssignOpen ? (
+                                <div
+                                  role="menu"
+                                  className="absolute bottom-full left-0 z-30 mb-2 min-w-[195px] rounded-lg border-0 bg-[#FBF8F1] py-1.5 shadow-[0_10px_24px_rgba(42,8,0,0.16)]"
+                                >
+                                  {volumes.length === 0 ? (
+                                    <p className="px-3.5 py-2 font-sans text-xs italic text-[#775144]">
+                                      Hãy tạo ít nhất một tập trên kệ gỗ phía trên trước.
+                                    </p>
+                                  ) : (
+                                    volumes.map((vol, vIdx) => (
+                                      <button
+                                        key={vol.id}
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setAssignPopoverChapterId(null);
+                                          void handleAssignChapterVolume(
+                                            chapter.id,
+                                            vol.id,
+                                          );
+                                        }}
+                                        className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3.5 py-2 text-left font-sans text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/6"
+                                      >
+                                        <span className="shrink-0 font-serif font-bold text-[#775144]">
+                                          Tập {toRoman(vIdx)}
+                                        </span>
+                                        <span className="truncate">— {vol.title}</span>
+                                      </button>
+                                    ))
+                                  )}
+                                </div>
+                              ) : null}
+                            </div>
+
+                            <Link
+                              href={`/studio/editor?novelId=${novelId}&chapterId=${chapter.id}`}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 bg-[#A24936] px-3.5 py-2 font-sans text-xs font-medium text-[#F2E8D2] shadow-xs transition-colors hover:bg-[#873A2A]"
+                            >
+                              <Feather aria-hidden="true" className="h-3.5 w-3.5" />
+                              <span>Viết tiếp</span>
+                            </Link>
+                          </div>
 
                           <button
                             type="button"
                             aria-label={`Xóa ${chapter.title}`}
                             disabled={isBusy}
                             onClick={() => setConfirmDeleteChapterId(chapter.id)}
-                            className="cursor-pointer rounded p-1 text-[#9E2A2B] transition-colors hover:bg-[#9E2A2B] hover:text-[#FBF8F1] disabled:opacity-30"
+                            className="cursor-pointer rounded-md border-0 bg-transparent p-2 text-[#775144]/60 transition-colors hover:bg-[#9E2A2B]/10 hover:text-[#9E2A2B] disabled:opacity-30"
                           >
-                            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                            <Trash2 aria-hidden="true" className="h-4 w-4" />
                           </button>
                         </div>
-                      </div>
+                      </>
                     )}
-                  </li>
+                  </article>
                 );
               })}
-            </ul>
-          </div>
-        </section>
-      ) : null}
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
