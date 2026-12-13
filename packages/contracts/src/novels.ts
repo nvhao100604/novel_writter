@@ -12,7 +12,6 @@ export const createNovelInputSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200),
   slug: slugSchema.optional(),
   synopsis: z.string().trim().max(5000).nullable().optional(),
-  coverUrl: z.string().url("Invalid cover URL").max(2048).nullable().optional(),
   status: novelStatusSchema.default("draft"),
 });
 
@@ -20,7 +19,6 @@ export const updateNovelInputSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200).optional(),
   slug: slugSchema.optional(),
   synopsis: z.string().trim().max(5000).nullable().optional(),
-  coverUrl: z.string().url("Invalid cover URL").max(2048).nullable().optional(),
   status: novelStatusSchema.optional(),
 });
 

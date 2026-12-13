@@ -151,25 +151,25 @@ body {
 
 .page-turn-face-front.is-last {
   right: 0;
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 6px 6px 0;
   box-shadow: 3px 4px 12px rgba(42, 8, 0, 0.12);
 }
 
 .page-turn-face-back.is-last {
   right: 0;
-  border-radius: 12px 0 0 12px;
+  border-radius: 6px 0 0 6px;
   box-shadow: -3px 4px 12px rgba(42, 8, 0, 0.14);
 }
 
 .page-turn-face-front.is-last-reverse {
   left: 0;
-  border-radius: 12px 0 0 12px;
+  border-radius: 6px 0 0 6px;
   box-shadow: -3px 4px 12px rgba(42, 8, 0, 0.12);
 }
 
 .page-turn-face-back.is-last-reverse {
   left: 0;
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 6px 6px 0;
   box-shadow: 3px 4px 12px rgba(42, 8, 0, 0.14);
 }
 
@@ -453,6 +453,73 @@ body {
   .page-content-reveal {
     animation: none;
   }
+}
+
+/* Authentic vintage two-page open book spread with stacked page-edge thickness */
+.vintage-book-spread {
+  position: relative;
+  border-radius: 6px;
+  background-color: #f3e8d2;
+  box-shadow:
+    -3px 0 0 #e6d5b8,
+    -5px 0 0 #d5c09e,
+    3px 0 0 #e6d5b8,
+    5px 0 0 #d5c09e,
+    0 18px 36px rgba(42, 8, 0, 0.22),
+    0 4px 12px rgba(42, 8, 0, 0.14);
+  overflow: hidden;
+}
+
+/* Warm archival paper surface: brighter center, warm aged edges, subtle foxing flecks */
+.vintage-book-page {
+  position: relative;
+  background-color: #f4ead5;
+  background-image:
+    radial-gradient(
+      ellipse at center,
+      rgba(255, 251, 242, 0.45) 45%,
+      rgba(186, 152, 108, 0.22) 100%
+    ),
+    radial-gradient(circle at 18% 26%, rgba(119, 81, 68, 0.14) 0.6px, transparent 1px),
+    radial-gradient(circle at 74% 62%, rgba(119, 81, 68, 0.12) 0.7px, transparent 1.1px),
+    radial-gradient(circle at 42% 81%, rgba(119, 81, 68, 0.1) 0.6px, transparent 1px),
+    radial-gradient(circle at 86% 22%, rgba(119, 81, 68, 0.11) 0.5px, transparent 1px);
+  background-size: 100% 100%, 220px 220px, 280px 280px, 310px 310px, 260px 260px;
+}
+
+/* Fine SVG fractalNoise paper fiber texture overlay */
+.vintage-book-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.11;
+  pointer-events: none;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paper)'/%3E%3C/svg%3E");
+}
+
+/* Deep, realistic central book spine gutter crease (pure shadow, zero white highlight) */
+.vintage-book-gutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 96px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(92, 54, 28, 0.05) 18%,
+    rgba(66, 35, 16, 0.16) 36%,
+    rgba(42, 18, 8, 0.36) 46%,
+    rgba(28, 11, 4, 0.64) 50%,
+    rgba(42, 18, 8, 0.36) 54%,
+    rgba(66, 35, 16, 0.16) 64%,
+    rgba(92, 54, 28, 0.05) 82%,
+    transparent 100%
+  );
 }
 
 /* Open, wall-mounted floating walnut wood shelf resting directly on #B6E0B6 */

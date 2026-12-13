@@ -5,6 +5,7 @@ const volumeColumns = {
   id: schema.volumes.id,
   novelId: schema.volumes.novelId,
   title: schema.volumes.title,
+  coverUrl: schema.volumes.coverUrl,
   orderIndex: schema.volumes.orderIndex,
   createdAt: schema.volumes.createdAt,
   updatedAt: schema.volumes.updatedAt,
@@ -14,6 +15,7 @@ export interface VolumeRecord {
   id: string;
   novelId: string;
   title: string;
+  coverUrl: string | null;
   orderIndex: number;
   createdAt: Date;
   updatedAt: Date;
@@ -63,6 +65,7 @@ export async function getNextVolumeOrderIndex(novelId: string): Promise<number> 
 export async function createVolumeRecord(params: {
   novelId: string;
   title: string;
+  coverUrl: string | null;
   orderIndex: number;
 }): Promise<VolumeRecord> {
   const db = getDb();
@@ -71,6 +74,7 @@ export async function createVolumeRecord(params: {
     .values({
       novelId: params.novelId,
       title: params.title,
+      coverUrl: params.coverUrl,
       orderIndex: params.orderIndex,
     })
     .returning(volumeColumns);
@@ -88,6 +92,7 @@ export async function updateVolumeRecord(
   novelId: string,
   patch: {
     title?: string;
+    coverUrl?: string | null;
     orderIndex?: number;
   },
 ): Promise<VolumeRecord | null> {

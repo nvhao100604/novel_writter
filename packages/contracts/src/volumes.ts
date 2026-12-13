@@ -3,11 +3,13 @@ import { uuidSchema } from "./common.js";
 
 export const createVolumeInputSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200),
+  coverUrl: z.string().url("Invalid cover URL").max(2048).nullable().optional(),
   orderIndex: z.number().int().min(0).optional(),
 });
 
 export const updateVolumeInputSchema = z.object({
-  title: z.string().trim().min(1).max(200).optional(),
+  title: z.string().trim().min(1, "Title is required").max(200).optional(),
+  coverUrl: z.string().url("Invalid cover URL").max(2048).nullable().optional(),
   orderIndex: z.number().int().min(0).optional(),
 });
 
@@ -19,6 +21,7 @@ export const volumeItemSchema = z.object({
   id: uuidSchema,
   novelId: uuidSchema,
   title: z.string(),
+  coverUrl: z.string().nullable(),
   orderIndex: z.number().int(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),

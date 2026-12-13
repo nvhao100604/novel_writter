@@ -23,7 +23,6 @@ export const novels = pgTable("novels", {
     title: varchar("title", { length: 200 }).notNull(),
     slug: varchar("slug", { length: 200 }).notNull().unique(),
     synopsis: text("synopsis"),
-    coverUrl: text("cover_url"),
     status: novelStatusEnum("status").default("draft").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

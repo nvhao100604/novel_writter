@@ -169,7 +169,6 @@ export async function createNovel(
         title: input.title,
         slug: candidateSlug,
         synopsis: input.synopsis ?? null,
-        coverUrl: input.coverUrl ?? null,
         status: input.status,
       });
 
@@ -221,13 +220,11 @@ export async function updateNovel(
     title?: string;
     slug?: string;
     synopsis?: string | null;
-    coverUrl?: string | null;
     status?: UpdateNovelInput["status"];
   } = {};
 
   if (input.title !== undefined) patch.title = input.title;
   if (input.synopsis !== undefined) patch.synopsis = input.synopsis;
-  if (input.coverUrl !== undefined) patch.coverUrl = input.coverUrl;
   if (input.status !== undefined) patch.status = input.status;
 
   if (input.slug !== undefined && input.slug !== existing.slug) {

@@ -1,6 +1,7 @@
 import {
     integer,
     pgTable,
+    text,
     timestamp,
     uuid,
     varchar,
@@ -13,6 +14,7 @@ export const volumes = pgTable("volumes", {
         .notNull()
         .references(() => novels.id, { onDelete: "cascade" }),
     title: varchar("title", { length: 200 }).notNull(),
+    coverUrl: text("cover_url"),
     orderIndex: integer("order_index").default(0).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

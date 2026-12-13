@@ -1,17 +1,33 @@
 import type { NovelStatus } from "@repo/contracts";
-import { and, count, desc, eq, ilike, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "../../infrastructure/db/index.js";
 
-const novelColumns = {
+/**
+ * Correlated scalar subquery deriving a novel's representative coverUrl from its
+ * Volume 1 (lowest order_index, tie-broken by earliest created_at). Avoids N+1 queries.
+ */
+export const derivedNovelCoverUrl = sql<string | null>`(
+  SELECT v.cover_url
+  FROM ${schema.volumes} AS v
+  WHERE v.novel_id = ${schema.novels.id}
+  ORDER BY v.order_index ASC, v.created_at ASC
+  LIMIT 1
+)`;
+
+const novelTableColumns = {
   id: schema.novels.id,
   authorId: schema.novels.authorId,
   title: schema.novels.title,
   slug: schema.novels.slug,
   synopsis: schema.novels.synopsis,
-  coverUrl: schema.novels.coverUrl,
   status: schema.novels.status,
   createdAt: schema.novels.createdAt,
   updatedAt: schema.novels.updatedAt,
+};
+
+const novelColumns = {
+  ...novelTableColumns,
+  coverUrl: derivedNovelCoverUrl,
 };
 
 export interface NovelRecord {
@@ -280,12 +296,23 @@ export async function findNovelBySlug(
   return rows[0] ?? null;
 }
 
+async function findPrimaryVolumeCoverUrl(novelId: string): Promise<string | null> {
+  const db = getDb();
+  const rows = await db
+    .select({ coverUrl: schema.volumes.coverUrl })
+    .from(schema.volumes)
+    .where(eq(schema.volumes.novelId, novelId))
+    .orderBy(asc(schema.volumes.orderIndex), asc(schema.volumes.createdAt))
+    .limit(1);
+
+  return rows[0]?.coverUrl ?? null;
+}
+
 export async function createNovelRecord(params: {
   authorId: string;
   title: string;
   slug: string;
   synopsis: string | null;
-  coverUrl: string | null;
   status: NovelStatus;
 }): Promise<NovelRecord> {
   const db = getDb();
@@ -296,17 +323,19 @@ export async function createNovelRecord(params: {
       title: params.title,
       slug: params.slug,
       synopsis: params.synopsis,
-      coverUrl: params.coverUrl,
       status: params.status,
     })
-    .returning(novelColumns);
+    .returning(novelTableColumns);
 
   const created = rows[0];
   if (!created) {
     throw new Error("Failed to create novel record");
   }
 
-  return created;
+  return {
+    ...created,
+    coverUrl: null,
+  };
 }
 
 export async function updateNovelRecord(
@@ -315,7 +344,6 @@ export async function updateNovelRecord(
     title?: string;
     slug?: string;
     synopsis?: string | null;
-    coverUrl?: string | null;
     status?: NovelStatus;
   },
 ): Promise<NovelRecord | null> {
@@ -327,9 +355,18 @@ export async function updateNovelRecord(
       updatedAt: new Date(),
     })
     .where(eq(schema.novels.id, novelId))
-    .returning(novelColumns);
+    .returning(novelTableColumns);
 
-  return rows[0] ?? null;
+  const updated = rows[0];
+  if (!updated) {
+    return null;
+  }
+
+  const coverUrl = await findPrimaryVolumeCoverUrl(novelId);
+  return {
+    ...updated,
+    coverUrl,
+  };
 }
 
 export async function deleteNovelRecord(novelId: string): Promise<boolean> {

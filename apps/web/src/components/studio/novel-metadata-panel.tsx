@@ -21,7 +21,6 @@ interface FieldErrors {
   title?: string;
   slug?: string;
   synopsis?: string;
-  coverUrl?: string;
   status?: string;
 }
 
@@ -45,7 +44,6 @@ export function NovelMetadataPanel({ novel }: { novel: NovelDetail }) {
   const [title, setTitle] = useState(novel.title);
   const [slug, setSlug] = useState(novel.slug);
   const [synopsis, setSynopsis] = useState(novel.synopsis ?? "");
-  const [coverUrl, setCoverUrl] = useState(novel.coverUrl ?? "");
   const [coverImageError, setCoverImageError] = useState(false);
   const [status, setStatus] = useState<NovelStatus>(novel.status);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -59,7 +57,6 @@ export function NovelMetadataPanel({ novel }: { novel: NovelDetail }) {
     setTitle(novel.title);
     setSlug(novel.slug);
     setSynopsis(novel.synopsis ?? "");
-    setCoverUrl(novel.coverUrl ?? "");
     setCoverImageError(false);
     setStatus(novel.status);
   }, [novel.id, novel.title, novel.slug, novel.synopsis, novel.coverUrl, novel.status]);
@@ -74,7 +71,6 @@ export function NovelMetadataPanel({ novel }: { novel: NovelDetail }) {
       title,
       slug: slug.trim() !== novel.slug ? slug.trim() : undefined,
       synopsis: synopsis.trim().length > 0 ? synopsis.trim() : null,
-      coverUrl: coverUrl.trim().length > 0 ? coverUrl.trim() : null,
       status,
     };
 
@@ -88,7 +84,6 @@ export function NovelMetadataPanel({ novel }: { novel: NovelDetail }) {
         title: flattened.title?.[0],
         slug: flattened.slug?.[0],
         synopsis: flattened.synopsis?.[0],
-        coverUrl: flattened.coverUrl?.[0],
         status: flattened.status?.[0],
       });
       return;
@@ -115,8 +110,8 @@ export function NovelMetadataPanel({ novel }: { novel: NovelDetail }) {
     }
   }
 
-  const trimmedCoverUrl = coverUrl.trim();
-  const hasLiveCoverImage = trimmedCoverUrl.length > 0 && !coverImageError;
+  const derivedCoverUrl = novel.coverUrl?.trim() ?? "";
+  const hasLiveCoverImage = derivedCoverUrl.length > 0 && !coverImageError;
 
   return (
     <section className="aged-paper-card rounded-xl p-6 sm:p-8">
@@ -179,7 +174,7 @@ export function NovelMetadataPanel({ novel }: { novel: NovelDetail }) {
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={trimmedCoverUrl}
+                    src={derivedCoverUrl}
                     alt={title || novel.title}
                     onError={() => setCoverImageError(true)}
                     className="h-full w-full object-cover"
@@ -223,7 +218,7 @@ export function NovelMetadataPanel({ novel }: { novel: NovelDetail }) {
               )}
             </div>
             <p className="text-center font-sans text-[11px] font-medium text-[#775144]">
-              Xem trước bìa sách
+              Ảnh bìa đại diện (lấy từ Tập I)
             </p>
           </div>
 
@@ -306,36 +301,6 @@ export function NovelMetadataPanel({ novel }: { novel: NovelDetail }) {
               {fieldErrors.synopsis ? (
                 <p className="mt-1 text-xs font-medium text-[#9E2A2B]">
                   {fieldErrors.synopsis}
-                </p>
-              ) : null}
-            </div>
-
-            <div>
-              <label
-                htmlFor="meta-cover"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#2A0800]/80"
-              >
-                Ảnh bìa (URL)
-              </label>
-              <input
-                id="meta-cover"
-                type="url"
-                value={coverUrl}
-                onChange={(e) => {
-                  setCoverUrl(e.target.value);
-                  setCoverImageError(false);
-                  setSavedMessage(null);
-                }}
-                placeholder="https://example.com/cover.jpg"
-                className="mt-1.5 block w-full rounded-lg border-0 bg-[#FBF8F1] px-3.5 py-2.5 text-sm text-[#2A0800] placeholder:text-[#775144]/55 focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
-              />
-              {fieldErrors.coverUrl ? (
-                <p className="mt-1 text-xs font-medium text-[#9E2A2B]">
-                  {fieldErrors.coverUrl}
-                </p>
-              ) : coverImageError && trimmedCoverUrl ? (
-                <p className="mt-1 text-xs font-medium text-[#775144]">
-                  Không tải được ảnh từ URL này — đang hiển thị bìa vải mặc định.
                 </p>
               ) : null}
             </div>

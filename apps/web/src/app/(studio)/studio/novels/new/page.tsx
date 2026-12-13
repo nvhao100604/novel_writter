@@ -12,7 +12,6 @@ interface FieldErrors {
   title?: string;
   slug?: string;
   synopsis?: string;
-  coverUrl?: string;
   status?: string;
 }
 
@@ -30,7 +29,6 @@ export default function NewNovelPage() {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [synopsis, setSynopsis] = useState("");
-  const [coverUrl, setCoverUrl] = useState("");
   const [status, setStatus] = useState<NovelStatus>("draft");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [apiError, setApiError] = useState<string | null>(null);
@@ -45,7 +43,6 @@ export default function NewNovelPage() {
       title,
       slug: slug.trim().length > 0 ? slug.trim() : undefined,
       synopsis: synopsis.trim().length > 0 ? synopsis.trim() : null,
-      coverUrl: coverUrl.trim().length > 0 ? coverUrl.trim() : null,
       status,
     };
 
@@ -56,7 +53,6 @@ export default function NewNovelPage() {
         title: flattened.title?.[0],
         slug: flattened.slug?.[0],
         synopsis: flattened.synopsis?.[0],
-        coverUrl: flattened.coverUrl?.[0],
         status: flattened.status?.[0],
       });
       return;
@@ -207,27 +203,6 @@ export default function NewNovelPage() {
               />
               {fieldErrors.synopsis ? (
                 <p className="mt-1 text-xs font-medium text-red-900">{fieldErrors.synopsis}</p>
-              ) : null}
-            </div>
-
-            <div>
-              <label
-                htmlFor="novel-cover-url"
-                className="block text-sm font-semibold text-[#2A0800]"
-              >
-                Cover URL <span className="font-normal text-[#775144]">(optional)</span>
-              </label>
-              <input
-                id="novel-cover-url"
-                name="coverUrl"
-                type="url"
-                value={coverUrl}
-                onChange={(e) => setCoverUrl(e.target.value)}
-                placeholder="https://example.com/cover.jpg"
-                className="mt-1.5 block w-full rounded-lg border-0 bg-[#FBF8F1] px-3.5 py-2.5 text-sm text-[#2A0800] placeholder:text-[#775144]/65 focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
-              />
-              {fieldErrors.coverUrl ? (
-                <p className="mt-1 text-xs font-medium text-red-900">{fieldErrors.coverUrl}</p>
               ) : null}
             </div>
 

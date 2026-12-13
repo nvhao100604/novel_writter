@@ -1,6 +1,10 @@
 "use client";
 
-import type { ChapterItem, VolumeItem } from "@repo/contracts";
+import {
+  updateVolumeInputSchema,
+  type ChapterItem,
+  type VolumeItem,
+} from "@repo/contracts";
 import {
   ArrowDown,
   ArrowLeft,
@@ -9,6 +13,7 @@ import {
   BookOpen,
   Check,
   Feather,
+  Image as ImageIcon,
   MoreHorizontal,
   Plus,
   Trash2,
@@ -56,6 +61,38 @@ function formatViDate(iso: string): string {
     month: "2-digit",
     year: "numeric",
   });
+}
+
+function PageCornerMark({
+  position,
+}: {
+  position: "tl" | "tr" | "bl" | "br";
+}) {
+  const positionClass =
+    position === "tl"
+      ? "top-4 left-4 rotate-0"
+      : position === "tr"
+        ? "top-4 right-4 rotate-90"
+        : position === "bl"
+          ? "bottom-4 left-4 -rotate-90"
+          : "bottom-4 right-4 rotate-180";
+
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      fill="none"
+      aria-hidden="true"
+      className={`pointer-events-none absolute z-10 h-7 w-7 text-[#775144]/55 ${positionClass}`}
+    >
+      <path
+        d="M6 2 V26 M2 6 H26"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+      <circle cx="6" cy="6" r="1.4" fill="currentColor" opacity="0.65" />
+    </svg>
+  );
 }
 
 function CurledPageTurnLeaf({
@@ -143,9 +180,13 @@ export function VolumesChaptersOrganizer({
   const [newVolumeTitle, setNewVolumeTitle] = useState("");
   const [creatingVolume, setCreatingVolume] = useState(false);
 
-  // Inline volume rename, options popover & delete on Left Page
+  // Inline volume rename, cover editing, options popover & delete on Left Page
   const [renamingVolumeId, setRenamingVolumeId] = useState<string | null>(null);
   const [renameVolumeTitle, setRenameVolumeTitle] = useState("");
+  const [editingCoverVolumeId, setEditingCoverVolumeId] = useState<string | null>(null);
+  const [coverUrlDraft, setCoverUrlDraft] = useState("");
+  const [coverFieldError, setCoverFieldError] = useState<string | null>(null);
+  const [coverImageErrors, setCoverImageErrors] = useState<Record<string, boolean>>({});
   const [confirmDeleteVolumeId, setConfirmDeleteVolumeId] = useState<string | null>(null);
   const [volumeMenuOpen, setVolumeMenuOpen] = useState(false);
   const volumeMenuRef = useRef<HTMLDivElement | null>(null);
@@ -238,9 +279,50 @@ export function VolumesChaptersOrganizer({
 
   function handleSelectVolume(volumeId: string | null) {
     setRenamingVolumeId(null);
+    setEditingCoverVolumeId(null);
+    setCoverFieldError(null);
     setConfirmDeleteVolumeId(null);
     setVolumeMenuOpen(false);
     setSelectedVolumeId(volumeId);
+  }
+
+  function startEditingVolumeCover(volume: VolumeItem) {
+    setVolumeMenuOpen(false);
+    setRenamingVolumeId(null);
+    setConfirmDeleteVolumeId(null);
+    setCoverFieldError(null);
+    setCoverUrlDraft(volume.coverUrl ?? "");
+    setEditingCoverVolumeId(volume.id);
+  }
+
+  async function handleSaveVolumeCover(volumeId: string, rawUrl: string | null) {
+    const normalized = rawUrl && rawUrl.trim().length > 0 ? rawUrl.trim() : null;
+    const parsed = updateVolumeInputSchema.safeParse({ coverUrl: normalized });
+    if (!parsed.success) {
+      setCoverFieldError(
+        "Đường dẫn ảnh bìa không hợp lệ (cần bắt đầu bằng http:// hoặc https://).",
+      );
+      return;
+    }
+
+    setBusyId(volumeId);
+    setCoverFieldError(null);
+    setActionError(null);
+    try {
+      await updateVolume(volumeId, parsed.data);
+      setCoverImageErrors((prev) => {
+        if (!prev[volumeId]) return prev;
+        const next = { ...prev };
+        delete next[volumeId];
+        return next;
+      });
+      setEditingCoverVolumeId(null);
+      setCoverUrlDraft("");
+    } catch (err) {
+      handleError(err, "Không thể cập nhật ảnh bìa cho tập này.");
+    } finally {
+      setBusyId(null);
+    }
   }
 
   function handleError(err: unknown, fallback: string) {
@@ -799,22 +881,19 @@ export function VolumesChaptersOrganizer({
             />
           ) : null}
 
-          <div className="aged-paper-card relative grid overflow-hidden rounded-xl md:min-h-[540px] md:grid-cols-2 lg:min-h-[600px]">
-            {/* Archival paper grain */}
-            <div
-              aria-hidden="true"
-              className="aged-paper-grain pointer-events-none absolute inset-0 opacity-[0.04]"
-            />
+          <div className="vintage-book-spread relative grid md:min-h-[540px] md:grid-cols-2 lg:min-h-[600px]">
+            {/* Subtle engraved cross-bracket marks on all 4 outer corners */}
+            <PageCornerMark position="tl" />
+            <PageCornerMark position="tr" />
+            <PageCornerMark position="bl" />
+            <PageCornerMark position="br" />
 
-            {/* Central open-book spine crease shading (exact 50% hinge matching .page-turn-sheet) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-1/2 z-10 hidden w-12 -translate-x-1/2 bg-gradient-to-r from-transparent via-[#2A0800]/10 to-transparent md:block"
-            />
+            {/* Deep central spine gutter crease (exact 50% hinge matching .page-turn-sheet) */}
+            <div aria-hidden="true" className="vintage-book-gutter hidden md:block" />
 
-            {/* Left Page: Volume Title Page */}
-            <div className="relative flex flex-col justify-between p-8 sm:p-10 lg:p-12">
-              <div className="flex items-center justify-between gap-2">
+            {/* Left Page: Volume Cover & Title Page */}
+            <div className="vintage-book-page relative flex flex-col justify-between p-10 sm:p-12 md:pr-14">
+              <div className="relative z-10 flex items-center justify-between gap-2">
                 <span className="font-serif text-xs font-bold uppercase tracking-[0.18em] text-[#775144]">
                   Tập {toRoman(activeVolumeIndex)}
                 </span>
@@ -822,8 +901,142 @@ export function VolumesChaptersOrganizer({
 
               <div
                 key={`title-${activeVolume.id}-${turnKey}`}
-                className={`${turnDirection === "forward" && turnKey > 0 ? "page-content-reveal " : ""}my-auto py-8 text-center`}
+                className={`${turnDirection === "forward" && turnKey > 0 ? "page-content-reveal " : ""}relative z-10 my-auto py-4 text-center`}
               >
+                {/* Volume Cover Preview (2:3 vintage archival cover) */}
+                <div className="mb-5 flex flex-col items-center">
+                  <div className="relative aspect-[2/3] w-28 overflow-hidden rounded-l-xs rounded-r-md shadow-[0_8px_20px_rgba(42,8,0,0.2)] sm:w-32">
+                    {activeVolume.coverUrl && !coverImageErrors[activeVolume.id] ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={activeVolume.coverUrl}
+                          alt={`Ảnh bìa ${activeVolume.title}`}
+                          onError={() =>
+                            setCoverImageErrors((prev) => ({
+                              ...prev,
+                              [activeVolume.id]: true,
+                            }))
+                          }
+                          className="h-full w-full object-cover"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/30 via-black/8 to-transparent"
+                        />
+                      </>
+                    ) : (
+                      <div
+                        style={{
+                          backgroundColor:
+                            MATTE_SPINE_COLORS[
+                              activeVolumeIndex % MATTE_SPINE_COLORS.length
+                            ] ?? "#6B4C41",
+                        }}
+                        className="relative flex h-full w-full flex-col justify-between p-2.5 pl-3.5 text-[#F2E8D2]"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/30 via-black/8 to-transparent"
+                        />
+                        <div className="flex h-full w-full flex-col items-center justify-between rounded-[2px] border border-[#F2E8D2]/25 px-2 py-3 text-center">
+                          <span className="font-sans text-[8px] font-semibold uppercase tracking-[0.18em] text-[#F2E8D2]/75">
+                            Tập {toRoman(activeVolumeIndex)}
+                          </span>
+                          <p className="line-clamp-3 font-serif text-[11px] font-bold leading-snug text-[#F2E8D2]">
+                            {activeVolume.title}
+                          </p>
+                          <span className="h-px w-5 bg-[#F2E8D2]/30" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {editingCoverVolumeId === activeVolume.id ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleSaveVolumeCover(activeVolume.id, coverUrlDraft);
+                      }}
+                      className="mt-3 w-full max-w-xs space-y-2"
+                    >
+                      <input
+                        type="url"
+                        autoFocus
+                        value={coverUrlDraft}
+                        onChange={(e) => {
+                          setCoverUrlDraft(e.target.value);
+                          setCoverFieldError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            setEditingCoverVolumeId(null);
+                            setCoverFieldError(null);
+                          }
+                        }}
+                        placeholder="https://example.com/volume-cover.jpg"
+                        className="w-full rounded-md border-0 bg-[#FBF8F1] px-3 py-1.5 font-sans text-xs text-[#2A0800] placeholder:text-[#775144]/55 focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
+                      />
+                      {coverFieldError ? (
+                        <p className="text-[11px] font-medium text-[#9E2A2B]">
+                          {coverFieldError}
+                        </p>
+                      ) : null}
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <button
+                          type="submit"
+                          disabled={busyId === activeVolume.id}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-[#2D5A3D] px-3 py-1 text-xs font-semibold text-[#F2E8D2] shadow-[0_2px_6px_rgba(45,90,61,0.25)] transition-all hover:bg-[#22452E] active:translate-y-px disabled:opacity-50"
+                        >
+                          <Check aria-hidden="true" className="h-3 w-3" />
+                          <span>Lưu ảnh bìa</span>
+                        </button>
+                        {activeVolume.coverUrl ? (
+                          <button
+                            type="button"
+                            disabled={busyId === activeVolume.id}
+                            onClick={() =>
+                              void handleSaveVolumeCover(activeVolume.id, null)
+                            }
+                            className="cursor-pointer border-0 bg-transparent px-2 py-1 text-xs font-medium text-[#9E2A2B] transition-colors hover:underline disabled:opacity-50"
+                          >
+                            Xóa ảnh
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCoverVolumeId(null);
+                            setCoverFieldError(null);
+                          }}
+                          className="cursor-pointer border-0 bg-transparent px-2 py-1 text-xs font-medium text-[#775144] transition-colors hover:text-[#2A0800]"
+                        >
+                          Hủy
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => startEditingVolumeCover(activeVolume)}
+                      className="mt-2.5 inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent font-sans text-[11px] font-medium text-[#775144]/80 transition-colors hover:text-[#2A0800]"
+                    >
+                      <ImageIcon aria-hidden="true" className="h-3 w-3" />
+                      <span>
+                        {activeVolume.coverUrl ? "Đổi ảnh bìa" : "Thêm ảnh bìa"}
+                      </span>
+                    </button>
+                  )}
+
+                  {coverImageErrors[activeVolume.id] &&
+                  activeVolume.coverUrl &&
+                  editingCoverVolumeId !== activeVolume.id ? (
+                    <p className="mt-1 text-[11px] text-[#775144]/80">
+                      Không tải được ảnh bìa — đang hiển thị bìa mặc định.
+                    </p>
+                  ) : null}
+                </div>
+
                 {renamingVolumeId === activeVolume.id ? (
                   <div className="mx-auto max-w-xs space-y-3">
                     <input
@@ -899,7 +1112,7 @@ export function VolumesChaptersOrganizer({
               </div>
 
               {/* Left Page Footer: Previous Volume Navigation + Discreet Volume Options Menu */}
-              <div className="pt-4">
+              <div className="relative z-10 pt-4">
                 {confirmDeleteVolumeId === activeVolume.id ? (
                   <div className="space-y-2.5 text-center">
                     <p className="text-xs font-medium text-[#2A0800]">
@@ -962,6 +1175,7 @@ export function VolumesChaptersOrganizer({
                             role="menuitem"
                             onClick={() => {
                               setVolumeMenuOpen(false);
+                              setEditingCoverVolumeId(null);
                               setRenamingVolumeId(activeVolume.id);
                               setRenameVolumeTitle(activeVolume.title);
                             }}
@@ -969,6 +1183,18 @@ export function VolumesChaptersOrganizer({
                           >
                             <Feather aria-hidden="true" className="h-3.5 w-3.5 text-[#775144]" />
                             <span>Đổi tên tập</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => startEditingVolumeCover(activeVolume)}
+                            className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3.5 py-2 text-left font-sans text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/6"
+                          >
+                            <ImageIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#775144]" />
+                            <span>
+                              {activeVolume.coverUrl ? "Đổi ảnh bìa tập" : "Thêm ảnh bìa tập"}
+                            </span>
                           </button>
 
                           <button
@@ -1025,10 +1251,10 @@ export function VolumesChaptersOrganizer({
             </div>
 
             {/* Right Page: Table of Contents (Mục lục) */}
-            <div className="relative flex flex-col justify-between p-8 sm:p-10 lg:p-12">
+            <div className="vintage-book-page relative flex flex-col justify-between p-10 sm:p-12 md:pl-14">
               <div
                 key={`toc-${activeVolume.id}-${turnKey}`}
-                className={`${turnDirection === "backward" && turnKey > 0 ? "page-content-reveal " : ""}flex-1`}
+                className={`${turnDirection === "backward" && turnKey > 0 ? "page-content-reveal " : ""}relative z-10 flex-1`}
               >
                 <div className="mb-6 flex items-baseline justify-between gap-3">
                   <div className="flex items-baseline gap-2.5">
@@ -1093,7 +1319,7 @@ export function VolumesChaptersOrganizer({
 
               {/* Right Page Footer: Next Volume Navigation calling the shared handleSelectVolume */}
               {nextVolume ? (
-                <div className="flex justify-end pt-4">
+                <div className="relative z-10 flex justify-end pt-4">
                   <button
                     type="button"
                     onClick={() => handleSelectVolume(nextVolume.id)}

@@ -27,6 +27,7 @@ function toVolumeItem(record: VolumeRecord): VolumeItem {
     id: record.id,
     novelId: record.novelId,
     title: record.title,
+    coverUrl: record.coverUrl,
     orderIndex: record.orderIndex,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
@@ -86,6 +87,7 @@ export async function createVolume(
   const created = await createVolumeRecord({
     novelId,
     title: input.title,
+    coverUrl: input.coverUrl ?? null,
     orderIndex,
   });
 
@@ -113,8 +115,9 @@ export async function updateVolume(
     throw notFoundError("Volume not found");
   }
 
-  const patch: { title?: string; orderIndex?: number } = {};
+  const patch: { title?: string; coverUrl?: string | null; orderIndex?: number } = {};
   if (input.title !== undefined) patch.title = input.title;
+  if (input.coverUrl !== undefined) patch.coverUrl = input.coverUrl;
   if (input.orderIndex !== undefined) patch.orderIndex = input.orderIndex;
 
   const updated = await updateVolumeRecord(volumeId, novelId, patch);

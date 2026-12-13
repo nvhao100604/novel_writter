@@ -11,7 +11,7 @@ import type {
 import { useCallback } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { useAuth } from "@/components/auth/auth-provider";
-import { swrKeys } from "@/lib/swr-keys";
+import { swrKeyMatchers, swrKeys } from "@/lib/swr-keys";
 import { volumesService } from "@/services";
 
 export function useNovelVolumes(novelId: string | null | undefined) {
@@ -26,13 +26,21 @@ export function useNovelVolumes(novelId: string | null | undefined) {
 export function useVolumeMutations(novelId: string) {
   const { mutate } = useSWRConfig();
 
+  const revalidateDerivedNovelCaches = useCallback(() => {
+    void mutate(swrKeys.studioNovelDetail(novelId));
+    void mutate(swrKeyMatchers.isStudioNovelsList);
+    void mutate(swrKeyMatchers.isPublicNovelsList);
+    void mutate((key) => swrKeyMatchers.isPublicNovelDetail(key));
+  }, [mutate, novelId]);
+
   const createVolume = useCallback(
     async (input: CreateVolumeInput): Promise<VolumeResponse> => {
       const result = await volumesService.createVolume(novelId, input);
       await mutate(swrKeys.novelVolumes(novelId));
+      revalidateDerivedNovelCaches();
       return result;
     },
-    [mutate, novelId],
+    [mutate, novelId, revalidateDerivedNovelCaches],
   );
 
   const updateVolume = useCallback(
@@ -42,9 +50,10 @@ export function useVolumeMutations(novelId: string) {
     ): Promise<VolumeResponse> => {
       const result = await volumesService.updateVolume(novelId, volumeId, input);
       await mutate(swrKeys.novelVolumes(novelId));
+      revalidateDerivedNovelCaches();
       return result;
     },
-    [mutate, novelId],
+    [mutate, novelId, revalidateDerivedNovelCaches],
   );
 
   const deleteVolume = useCallback(
@@ -55,9 +64,10 @@ export function useVolumeMutations(novelId: string) {
         // Deleting a volume sets chapters.volumeId = null, so refresh studio chapters.
         mutate(swrKeys.studioChaptersList(novelId)),
       ]);
+      revalidateDerivedNovelCaches();
       return result;
     },
-    [mutate, novelId],
+    [mutate, novelId, revalidateDerivedNovelCaches],
   );
 
   const reorderVolumes = useCallback(
@@ -90,11 +100,12 @@ export function useVolumeMutations(novelId: string) {
         },
       );
 
-      // Revalidate studio chapters in the background without blocking volume reorder UI.
+      // Revalidate studio chapters and derived novel cover caches without blocking volume reorder UI.
       void mutate(swrKeys.studioChaptersList(novelId));
+      revalidateDerivedNovelCaches();
       return updated;
     },
-    [mutate, novelId],
+    [mutate, novelId, revalidateDerivedNovelCaches],
   );
 
   return {

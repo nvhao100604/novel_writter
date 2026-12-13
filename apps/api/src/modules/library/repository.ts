@@ -1,6 +1,7 @@
 import type { BookshelfStatus, ChapterStatus, NovelStatus } from "@repo/contracts";
 import { and, count, desc, eq, ne, or, type SQL } from "drizzle-orm";
 import { getDb, schema } from "../../infrastructure/db/index.js";
+import { derivedNovelCoverUrl } from "../novels/repository.js";
 
 export interface BookshelfWithNovelRecord {
   id: string;
@@ -83,7 +84,7 @@ export async function findNovelForLibrary(
       title: schema.novels.title,
       slug: schema.novels.slug,
       synopsis: schema.novels.synopsis,
-      coverUrl: schema.novels.coverUrl,
+      coverUrl: derivedNovelCoverUrl,
       status: schema.novels.status,
       createdAt: schema.novels.createdAt,
       updatedAt: schema.novels.updatedAt,
@@ -148,7 +149,7 @@ export async function listBookshelfRecords(params: {
         novelTitle: schema.novels.title,
         novelSlug: schema.novels.slug,
         novelSynopsis: schema.novels.synopsis,
-        novelCoverUrl: schema.novels.coverUrl,
+        novelCoverUrl: derivedNovelCoverUrl,
         novelStatus: schema.novels.status,
         novelCreatedAt: schema.novels.createdAt,
         novelUpdatedAt: schema.novels.updatedAt,
@@ -282,7 +283,7 @@ export async function listReadingProgressRecords(params: {
         novelIdRef: schema.novels.id,
         novelTitle: schema.novels.title,
         novelSlug: schema.novels.slug,
-        novelCoverUrl: schema.novels.coverUrl,
+        novelCoverUrl: derivedNovelCoverUrl,
         novelStatus: schema.novels.status,
         chapterIdRef: schema.chapters.id,
         chapterTitle: schema.chapters.title,
@@ -354,7 +355,7 @@ export async function findReadingProgressRecord(
       novelIdRef: schema.novels.id,
       novelTitle: schema.novels.title,
       novelSlug: schema.novels.slug,
-      novelCoverUrl: schema.novels.coverUrl,
+      novelCoverUrl: derivedNovelCoverUrl,
       novelStatus: schema.novels.status,
       chapterIdRef: schema.chapters.id,
       chapterTitle: schema.chapters.title,
