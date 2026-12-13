@@ -69,6 +69,63 @@ export function countEditorWords(doc: EditorDocument | null | undefined): number
   return matches ? matches.length : 0;
 }
 
+export const DEFAULT_WORDS_PER_PAGE = 300;
+
+export interface PageProgress {
+  estimatedPages: number;
+  wordsInCurrentPage: number;
+  wordsRemainingInPage: number;
+}
+
+function normalizeWordsPerPage(wordsPerPage: number): number {
+  if (!Number.isFinite(wordsPerPage) || wordsPerPage <= 0) {
+    return DEFAULT_WORDS_PER_PAGE;
+  }
+  return Math.max(1, Math.floor(wordsPerPage));
+}
+
+function normalizeWordCount(wordCount: number): number {
+  if (!Number.isFinite(wordCount) || wordCount <= 0) {
+    return 0;
+  }
+  return Math.floor(wordCount);
+}
+
+/**
+ * Estimates the number of printed pages for a given word count.
+ * Always returns at least 1.
+ */
+export function estimatePageCount(
+  wordCount: number,
+  wordsPerPage = DEFAULT_WORDS_PER_PAGE,
+): number {
+  const safeWordsPerPage = normalizeWordsPerPage(wordsPerPage);
+  const safeWordCount = normalizeWordCount(wordCount);
+  return Math.max(1, Math.ceil(safeWordCount / safeWordsPerPage));
+}
+
+/**
+ * Computes estimated page count and current-page word progress for editor footers.
+ */
+export function getPageProgress(
+  wordCount: number,
+  wordsPerPage = DEFAULT_WORDS_PER_PAGE,
+): PageProgress {
+  const safeWordsPerPage = normalizeWordsPerPage(wordsPerPage);
+  const safeWordCount = normalizeWordCount(wordCount);
+  const estimatedPages = Math.max(1, Math.ceil(safeWordCount / safeWordsPerPage));
+  const remainder = safeWordCount % safeWordsPerPage;
+  const wordsInCurrentPage =
+    safeWordCount === 0 ? 0 : remainder === 0 ? safeWordsPerPage : remainder;
+  const wordsRemainingInPage = safeWordsPerPage - wordsInCurrentPage;
+
+  return {
+    estimatedPages,
+    wordsInCurrentPage,
+    wordsRemainingInPage,
+  };
+}
+
 function stableStringify(value: unknown): string {
   if (value === null || typeof value !== "object") {
     return JSON.stringify(value);

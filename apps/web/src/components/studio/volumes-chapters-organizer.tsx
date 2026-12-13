@@ -9,6 +9,7 @@ import {
   BookOpen,
   Check,
   Feather,
+  MoreHorizontal,
   Plus,
   Trash2,
   X,
@@ -57,6 +58,51 @@ function formatViDate(iso: string): string {
   });
 }
 
+function CurledPageTurnLeaf({
+  direction = "forward",
+  segmentIndex = 0,
+  onComplete,
+}: {
+  direction?: "forward" | "backward";
+  segmentIndex?: number;
+  onComplete?: () => void;
+}) {
+  const isFirst = segmentIndex === 0;
+  const isLast = segmentIndex === 7;
+  const isReverse = direction === "backward";
+
+  const wrapperClass = isFirst
+    ? `${isReverse ? "page-turn-sheet-reverse page-turn-rev-0" : "page-turn-sheet page-turn-seg-0"} hidden md:block`
+    : isReverse
+      ? `page-turn-seg-reverse page-turn-rev-${segmentIndex}`
+      : `page-turn-seg page-turn-seg-${segmentIndex}`;
+
+  const firstMod = isFirst ? (isReverse ? " is-first-reverse" : " is-first") : "";
+  const lastMod = isLast ? (isReverse ? " is-last-reverse" : " is-last") : "";
+
+  return (
+    <div
+      aria-hidden="true"
+      onAnimationEnd={
+        isFirst
+          ? (e) => {
+              if (e.target === e.currentTarget) {
+                onComplete?.();
+              }
+            }
+          : undefined
+      }
+      className={wrapperClass}
+    >
+      <div className={`page-turn-face-front${firstMod}${lastMod}`} />
+      <div className={`page-turn-face-back${firstMod}${lastMod}`} />
+      {!isLast ? (
+        <CurledPageTurnLeaf direction={direction} segmentIndex={segmentIndex + 1} />
+      ) : null}
+    </div>
+  );
+}
+
 export function VolumesChaptersOrganizer({
   novelId,
   novelTitle,
@@ -84,17 +130,25 @@ export function VolumesChaptersOrganizer({
   const chapters = chaptersData?.items ?? [];
 
   const [selectedVolumeId, setSelectedVolumeId] = useState<string | null>(null);
+  const [hoveredVolumeId, setHoveredVolumeId] = useState<string | null>(null);
+  const [turnKey, setTurnKey] = useState(0);
+  const [turnDirection, setTurnDirection] = useState<"forward" | "backward">("forward");
+  const [isTurning, setIsTurning] = useState(false);
   const hasAutoSelectedRef = useRef(false);
+  const prevSelectedVolumeIdRef = useRef<string | null>(null);
+  const prevSelectedVolumeIndexRef = useRef<number | null>(null);
 
   // Add volume inline popover on bookshelf
   const [addingVolume, setAddingVolume] = useState(false);
   const [newVolumeTitle, setNewVolumeTitle] = useState("");
   const [creatingVolume, setCreatingVolume] = useState(false);
 
-  // Inline volume rename & delete on Left Page
+  // Inline volume rename, options popover & delete on Left Page
   const [renamingVolumeId, setRenamingVolumeId] = useState<string | null>(null);
   const [renameVolumeTitle, setRenameVolumeTitle] = useState("");
   const [confirmDeleteVolumeId, setConfirmDeleteVolumeId] = useState<string | null>(null);
+  const [volumeMenuOpen, setVolumeMenuOpen] = useState(false);
+  const volumeMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Inline chapter creation (Right Page TOC)
   const [newTocChapterTitle, setNewTocChapterTitle] = useState("");
@@ -120,6 +174,74 @@ export function VolumesChaptersOrganizer({
       setSelectedVolumeId(null);
     }
   }, [volumes, selectedVolumeId]);
+
+  // Trigger forward (Right -> Left) or reverse (Left -> Right) curling leaf whenever a volume opens or switches.
+  useEffect(() => {
+    const prevId = prevSelectedVolumeIdRef.current;
+    const prevIdx = prevSelectedVolumeIndexRef.current;
+    const nextIdx = selectedVolumeId
+      ? volumes.findIndex((v) => v.id === selectedVolumeId)
+      : -1;
+
+    prevSelectedVolumeIdRef.current = selectedVolumeId;
+    prevSelectedVolumeIndexRef.current = nextIdx >= 0 ? nextIdx : null;
+
+    if (!selectedVolumeId) {
+      setIsTurning(false);
+      return;
+    }
+
+    if (prevId !== selectedVolumeId) {
+      const nextDirection =
+        prevIdx !== null && nextIdx >= 0 && nextIdx < prevIdx ? "backward" : "forward";
+      setTurnDirection(nextDirection);
+      setTurnKey((k) => k + 1);
+      setIsTurning(true);
+    }
+  }, [selectedVolumeId, volumes]);
+
+  // Safety timeout to clear the turning overlay in case reduced-motion skips onAnimationEnd.
+  useEffect(() => {
+    if (!isTurning) return;
+    const timer = setTimeout(() => {
+      setIsTurning(false);
+    }, 1020);
+    return () => clearTimeout(timer);
+  }, [isTurning, turnKey]);
+
+  // Close the discreet volume options popover on outside click or Escape.
+  useEffect(() => {
+    if (!volumeMenuOpen) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        volumeMenuRef.current &&
+        !volumeMenuRef.current.contains(event.target as Node)
+      ) {
+        setVolumeMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setVolumeMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [volumeMenuOpen]);
+
+  function handleSelectVolume(volumeId: string | null) {
+    setRenamingVolumeId(null);
+    setConfirmDeleteVolumeId(null);
+    setVolumeMenuOpen(false);
+    setSelectedVolumeId(volumeId);
+  }
 
   function handleError(err: unknown, fallback: string) {
     setActionError(
@@ -450,6 +572,12 @@ export function VolumesChaptersOrganizer({
   const activeVolumeIndex = activeVolume
     ? volumes.findIndex((v) => v.id === activeVolume.id)
     : -1;
+  const prevVolume =
+    activeVolumeIndex > 0 ? (volumes[activeVolumeIndex - 1] ?? null) : null;
+  const nextVolume =
+    activeVolumeIndex >= 0 && activeVolumeIndex < volumes.length - 1
+      ? (volumes[activeVolumeIndex + 1] ?? null)
+      : null;
   const activeVolumeChapters = activeVolume
     ? chapters.filter((ch) => ch.volumeId === activeVolume.id)
     : [];
@@ -461,6 +589,12 @@ export function VolumesChaptersOrganizer({
   const allUnassignedAreDrafts =
     unassignedChapters.length > 0 &&
     unassignedChapters.every((ch) => ch.status === "draft");
+
+  const ribbonTargetId = hoveredVolumeId ?? selectedVolumeId;
+  const ribbonIndex = ribbonTargetId
+    ? volumes.findIndex((v) => v.id === ribbonTargetId)
+    : -1;
+  const ribbonLiftY = hoveredVolumeId !== null ? -14 : selectedVolumeId !== null ? -10 : 0;
 
   return (
     <div className="space-y-8">
@@ -520,7 +654,22 @@ export function VolumesChaptersOrganizer({
         </div>
 
         <div className="wood-bookshelf w-full">
-          <div className="bookshelf-row">
+          <div
+            className="bookshelf-row"
+            data-hovering={hoveredVolumeId !== null ? "true" : undefined}
+            onMouseLeave={() => setHoveredVolumeId(null)}
+          >
+            {/* Single shared gliding red bookmark ribbon following hovered or active book */}
+            {ribbonIndex >= 0 ? (
+              <span
+                aria-hidden="true"
+                className="book-ribbon"
+                style={{
+                  transform: `translate3d(${ribbonIndex * 82 + 12}px, ${ribbonLiftY}px, 0)`,
+                }}
+              />
+            ) : null}
+
           {volumes.map((volume, idx) => {
             const bgColor =
               MATTE_SPINE_COLORS[idx % MATTE_SPINE_COLORS.length] ?? "#6B4C41";
@@ -534,21 +683,18 @@ export function VolumesChaptersOrganizer({
                 key={volume.id}
                 type="button"
                 data-active={isSelected}
-                onClick={() => {
-                  setRenamingVolumeId(null);
-                  setConfirmDeleteVolumeId(null);
-                  setSelectedVolumeId((prev) =>
-                    prev === volume.id ? null : volume.id,
-                  );
-                }}
+                onMouseEnter={() => setHoveredVolumeId(volume.id)}
+                onFocus={() => setHoveredVolumeId(volume.id)}
+                onBlur={() =>
+                  setHoveredVolumeId((prev) => (prev === volume.id ? null : prev))
+                }
+                onClick={() =>
+                  handleSelectVolume(selectedVolumeId === volume.id ? null : volume.id)
+                }
                 style={{ backgroundColor: bgColor }}
                 title={`${volume.title}${isSelected ? " (Đang mở — bấm để đóng)" : ""}`}
                 className="book-spine flex flex-col justify-between px-2 py-4 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6E0B6]"
               >
-                {isSelected ? (
-                  <span className="book-ribbon" aria-hidden="true" />
-                ) : null}
-
                 {/* Top debossed gold-cream hairline band */}
                 <div className="relative z-10 h-2 w-full border-y border-[#EADCC2]/25" />
 
@@ -642,42 +788,42 @@ export function VolumesChaptersOrganizer({
         </div>
       </div>
 
-      {/* 2. 3D Book-Opening Two-Page Spread (Selected Volume) */}
+      {/* 2. Open-Book Two-Page Spread with Multi-Segment Forward & Reverse Curling Paper Turn */}
       {activeVolume ? (
         <div className="book-spread-stage">
-          <div
-            key={activeVolume.id}
-            className="book-spread-open aged-paper-card relative grid overflow-hidden rounded-xl md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
-          >
+          {isTurning && turnKey > 0 ? (
+            <CurledPageTurnLeaf
+              key={`leaf-${turnKey}`}
+              direction={turnDirection}
+              onComplete={() => setIsTurning(false)}
+            />
+          ) : null}
+
+          <div className="aged-paper-card relative grid overflow-hidden rounded-xl md:min-h-[540px] md:grid-cols-2 lg:min-h-[600px]">
             {/* Archival paper grain */}
             <div
               aria-hidden="true"
               className="aged-paper-grain pointer-events-none absolute inset-0 opacity-[0.04]"
             />
 
-            {/* Central open-book spine crease shading */}
+            {/* Central open-book spine crease shading (exact 50% hinge matching .page-turn-sheet) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-[41.666%] z-10 hidden w-12 -translate-x-1/2 bg-gradient-to-r from-transparent via-[#2A0800]/10 to-transparent md:block"
+              className="pointer-events-none absolute inset-y-0 left-1/2 z-10 hidden w-12 -translate-x-1/2 bg-gradient-to-r from-transparent via-[#2A0800]/10 to-transparent md:block"
             />
 
             {/* Left Page: Volume Title Page */}
-            <div className="relative flex flex-col justify-between border-b border-[#2A0800]/10 p-7 sm:p-9 md:border-r md:border-b-0 md:border-[#2A0800]/10">
+            <div className="relative flex flex-col justify-between p-8 sm:p-10 lg:p-12">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-serif text-xs font-bold uppercase tracking-[0.18em] text-[#775144]">
                   Tập {toRoman(activeVolumeIndex)}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedVolumeId(null)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-0 bg-[#2A0800]/8 px-2.5 py-1 font-sans text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/15"
-                >
-                  <X aria-hidden="true" className="h-3 w-3" />
-                  <span>Đóng sách</span>
-                </button>
               </div>
 
-              <div className="my-8 text-center">
+              <div
+                key={`title-${activeVolume.id}-${turnKey}`}
+                className={`${turnDirection === "forward" && turnKey > 0 ? "page-content-reveal " : ""}my-auto py-8 text-center`}
+              >
                 {renamingVolumeId === activeVolume.id ? (
                   <div className="mx-auto max-w-xs space-y-3">
                     <input
@@ -702,7 +848,7 @@ export function VolumesChaptersOrganizer({
                           busyId === activeVolume.id || !renameVolumeTitle.trim()
                         }
                         onClick={() => void handleRenameVolume(activeVolume.id)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[#2D5A3D] px-3 py-1.5 text-xs font-semibold text-[#F2E8D2] shadow-[0_2px_6px_rgba(45,90,61,0.28)] transition-all hover:bg-[#22452E] active:translate-y-px disabled:opacity-50"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-[#2D5A3D] px-3 py-1.5 text-xs font-semibold text-[#F2E8D2] shadow-[0_2px_6px_rgba(45,90,61,0.28)] transition-all hover:bg-[#22452E] active:translate-y-px disabled:opacity-50"
                       >
                         <Check aria-hidden="true" className="h-3.5 w-3.5" />
                         <span>Lưu tên</span>
@@ -710,7 +856,7 @@ export function VolumesChaptersOrganizer({
                       <button
                         type="button"
                         onClick={() => setRenamingVolumeId(null)}
-                        className="rounded-md bg-[#2A0800]/8 px-3 py-1.5 text-xs font-medium text-[#775144] hover:bg-[#2A0800]/14"
+                        className="cursor-pointer border-0 bg-transparent px-3 py-1.5 text-xs font-medium text-[#775144] transition-colors hover:text-[#2A0800]"
                       >
                         Hủy
                       </button>
@@ -718,9 +864,24 @@ export function VolumesChaptersOrganizer({
                   </div>
                 ) : (
                   <>
-                    <h3 className="font-serif text-2xl font-bold leading-snug tracking-tight text-[#2A0800] sm:text-3xl">
-                      {activeVolume.title}
-                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVolumeMenuOpen(false);
+                        setRenamingVolumeId(activeVolume.id);
+                        setRenameVolumeTitle(activeVolume.title);
+                      }}
+                      title="Nhấn để đổi tên tập"
+                      className="group inline-flex max-w-full cursor-pointer items-center justify-center gap-2 border-0 bg-transparent px-2 py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#775144]"
+                    >
+                      <span className="font-serif text-2xl font-bold leading-snug tracking-tight text-[#2A0800] transition-colors group-hover:text-[#775144] sm:text-3xl">
+                        {activeVolume.title}
+                      </span>
+                      <Feather
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 shrink-0 text-[#775144] opacity-0 transition-opacity group-hover:opacity-60 group-focus-visible:opacity-60"
+                      />
+                    </button>
                     <div
                       aria-hidden="true"
                       className="my-4 flex items-center justify-center gap-3"
@@ -737,20 +898,20 @@ export function VolumesChaptersOrganizer({
                 )}
               </div>
 
-              {/* Volume Controls: Reorder Left/Right, Rename, Delete */}
-              <div className="border-t border-[#2A0800]/10 pt-4">
+              {/* Left Page Footer: Previous Volume Navigation + Discreet Volume Options Menu */}
+              <div className="pt-4">
                 {confirmDeleteVolumeId === activeVolume.id ? (
                   <div className="space-y-2.5 text-center">
                     <p className="text-xs font-medium text-[#2A0800]">
                       Xóa tập này? Toàn bộ chương sẽ được giữ lại ở mục Chương chưa xếp
                       tập.
                     </p>
-                    <div className="flex items-center justify-center gap-2">
+                    <div className="flex items-center justify-center gap-3">
                       <button
                         type="button"
                         disabled={busyId === activeVolume.id}
                         onClick={() => void handleDeleteVolume(activeVolume.id)}
-                        className="cursor-pointer rounded-md bg-[#9E2A2B] px-3 py-1.5 text-xs font-semibold text-[#FBF8F1] transition-colors hover:bg-[#7f2021] disabled:opacity-50"
+                        className="cursor-pointer rounded-md border-0 bg-[#9E2A2B] px-3 py-1.5 text-xs font-semibold text-[#FBF8F1] transition-colors hover:bg-[#7f2021] disabled:opacity-50"
                       >
                         Xác nhận xóa tập
                       </button>
@@ -758,65 +919,105 @@ export function VolumesChaptersOrganizer({
                         type="button"
                         disabled={busyId === activeVolume.id}
                         onClick={() => setConfirmDeleteVolumeId(null)}
-                        className="rounded-md bg-[#2A0800]/8 px-3 py-1.5 text-xs font-medium text-[#775144] transition hover:bg-[#2A0800]/14"
+                        className="cursor-pointer border-0 bg-transparent px-2.5 py-1.5 text-xs font-medium text-[#775144] transition-colors hover:text-[#2A0800]"
                       >
                         Hủy
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        aria-label="Chuyển tập sang trái"
-                        disabled={
-                          busyId === activeVolume.id || activeVolumeIndex <= 0
-                        }
-                        onClick={() =>
-                          void handleMoveVolume(activeVolumeIndex, -1)
-                        }
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-0 bg-[#2A0800]/8 px-2.5 py-1 text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/15 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-[#2A0800]/8"
-                      >
-                        <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-                        <span>Trái</span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Chuyển tập sang phải"
-                        disabled={
-                          busyId === activeVolume.id ||
-                          activeVolumeIndex >= volumes.length - 1
-                        }
-                        onClick={() =>
-                          void handleMoveVolume(activeVolumeIndex, 1)
-                        }
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-0 bg-[#2A0800]/8 px-2.5 py-1 text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/15 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-[#2A0800]/8"
-                      >
-                        <span>Phải</span>
-                        <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-                      </button>
+                  <div className="relative flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      {prevVolume ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSelectVolume(prevVolume.id)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent font-serif text-xs font-medium text-[#775144]/80 transition-colors hover:text-[#2A0800]"
+                        >
+                          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+                          <span>Tập {toRoman(activeVolumeIndex - 1)}</span>
+                        </button>
+                      ) : null}
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5">
+                    <div ref={volumeMenuRef} className="relative shrink-0">
                       <button
                         type="button"
-                        onClick={() => {
-                          setRenamingVolumeId(activeVolume.id);
-                          setRenameVolumeTitle(activeVolume.title);
-                        }}
-                        className="cursor-pointer rounded-lg border-0 bg-[#2A0800]/8 px-2.5 py-1 text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/15"
+                        aria-haspopup="menu"
+                        aria-expanded={volumeMenuOpen}
+                        onClick={() => setVolumeMenuOpen((open) => !open)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent px-1 py-1 font-sans text-xs font-medium text-[#775144]/75 transition-colors hover:text-[#2A0800]"
                       >
-                        Đổi tên
+                        <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+                        <span>Tùy chọn tập</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteVolumeId(activeVolume.id)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-[#9E2A2B] transition-colors hover:bg-[#9E2A2B] hover:text-[#FBF8F1]"
-                      >
-                        <Trash2 aria-hidden="true" className="h-3 w-3" />
-                        <span>Xóa</span>
-                      </button>
+
+                      {volumeMenuOpen ? (
+                        <div
+                          role="menu"
+                          className="absolute right-0 bottom-full z-30 mb-2 min-w-[175px] rounded-lg border-0 bg-[#FBF8F1] py-1.5 shadow-[0_8px_24px_rgba(42,8,0,0.16)]"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setVolumeMenuOpen(false);
+                              setRenamingVolumeId(activeVolume.id);
+                              setRenameVolumeTitle(activeVolume.title);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3.5 py-2 text-left font-sans text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/6"
+                          >
+                            <Feather aria-hidden="true" className="h-3.5 w-3.5 text-[#775144]" />
+                            <span>Đổi tên tập</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={
+                              busyId === activeVolume.id || activeVolumeIndex <= 0
+                            }
+                            onClick={() => {
+                              setVolumeMenuOpen(false);
+                              void handleMoveVolume(activeVolumeIndex, -1);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3.5 py-2 text-left font-sans text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/6 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                          >
+                            <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 text-[#775144]" />
+                            <span>Dịch sang trái</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={
+                              busyId === activeVolume.id ||
+                              activeVolumeIndex >= volumes.length - 1
+                            }
+                            onClick={() => {
+                              setVolumeMenuOpen(false);
+                              void handleMoveVolume(activeVolumeIndex, 1);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3.5 py-2 text-left font-sans text-xs font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/6 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                          >
+                            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 text-[#775144]" />
+                            <span>Dịch sang phải</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setVolumeMenuOpen(false);
+                              setConfirmDeleteVolumeId(activeVolume.id);
+                            }}
+                            className="flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3.5 py-2 text-left font-sans text-xs font-medium text-[#9E2A2B] transition-colors hover:bg-[#9E2A2B]/8"
+                          >
+                            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                            <span>Xóa tập</span>
+                          </button>
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 )}
@@ -824,15 +1025,29 @@ export function VolumesChaptersOrganizer({
             </div>
 
             {/* Right Page: Table of Contents (Mục lục) */}
-            <div className="relative flex flex-col justify-between p-7 sm:p-9">
-              <div className="space-y-4">
-                <div className="flex items-baseline justify-between border-b border-[#2A0800]/10 pb-3">
-                  <h4 className="font-serif text-lg font-bold tracking-tight text-[#2A0800]">
-                    Mục lục
-                  </h4>
-                  <span className="font-sans text-[11px] font-medium text-[#775144]">
-                    {activeVolumeChapters.length} chương
-                  </span>
+            <div className="relative flex flex-col justify-between p-8 sm:p-10 lg:p-12">
+              <div
+                key={`toc-${activeVolume.id}-${turnKey}`}
+                className={`${turnDirection === "backward" && turnKey > 0 ? "page-content-reveal " : ""}flex-1`}
+              >
+                <div className="mb-6 flex items-baseline justify-between gap-3">
+                  <div className="flex items-baseline gap-2.5">
+                    <h4 className="font-serif text-lg font-bold tracking-tight text-[#2A0800]">
+                      Mục lục
+                    </h4>
+                    <span className="font-sans text-[11px] font-medium text-[#775144]">
+                      {activeVolumeChapters.length} chương
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectVolume(null)}
+                    className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent font-sans text-xs font-medium text-[#775144] transition-colors hover:text-[#2A0800]"
+                  >
+                    <span>Đóng</span>
+                    <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  </button>
                 </div>
 
                 {activeVolumeChapters.length === 0 ? (
@@ -841,40 +1056,54 @@ export function VolumesChaptersOrganizer({
                     dưới.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-[#2A0800]/6">
+                  <ul>
                     {activeVolumeChapters.map((ch, idx) =>
                       renderTocRow(ch, idx, activeVolumeChapters, false),
                     )}
                   </ul>
                 )}
+
+                {/* Inline Chapter Creation blending seamlessly as the next TOC line */}
+                <form
+                  onSubmit={handleCreateTocChapter}
+                  className="mt-4 flex items-center gap-2.5 py-2"
+                >
+                  <Plus
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-[#775144]/75"
+                  />
+                  <input
+                    type="text"
+                    value={newTocChapterTitle}
+                    onChange={(e) => setNewTocChapterTitle(e.target.value)}
+                    placeholder="Thêm chương mới vào mục lục..."
+                    className="min-w-0 flex-1 border-b border-dotted border-transparent bg-transparent py-1 font-serif text-sm text-[#2A0800] placeholder:italic placeholder:text-[#775144]/80 transition-colors focus:border-[#775144]/35 focus:outline-none"
+                  />
+                  {newTocChapterTitle.trim().length > 0 ? (
+                    <button
+                      type="submit"
+                      disabled={creatingTocChapter}
+                      className="cursor-pointer rounded-md border-0 bg-[#2D5A3D] px-3 py-1 font-sans text-xs font-semibold text-[#F2E8D2] shadow-[0_2px_6px_rgba(45,90,61,0.25)] transition-all hover:bg-[#22452E] active:translate-y-px disabled:opacity-50"
+                    >
+                      {creatingTocChapter ? "Đang thêm..." : "Thêm"}
+                    </button>
+                  ) : null}
+                </form>
               </div>
 
-              {/* Inline Chapter Creation at bottom of Right Page */}
-              <form
-                onSubmit={handleCreateTocChapter}
-                className="mt-6 flex items-center gap-2.5 border-t border-[#2A0800]/10 pt-4"
-              >
-                <Plus
-                  aria-hidden="true"
-                  className="h-4 w-4 shrink-0 text-[#775144]"
-                />
-                <input
-                  type="text"
-                  value={newTocChapterTitle}
-                  onChange={(e) => setNewTocChapterTitle(e.target.value)}
-                  placeholder="Thêm chương mới vào mục lục..."
-                  className="min-w-0 flex-1 bg-transparent py-1 font-serif text-sm text-[#2A0800] placeholder:italic placeholder:text-[#775144]/65 focus:outline-none"
-                />
-                {newTocChapterTitle.trim().length > 0 ? (
+              {/* Right Page Footer: Next Volume Navigation calling the shared handleSelectVolume */}
+              {nextVolume ? (
+                <div className="flex justify-end pt-4">
                   <button
-                    type="submit"
-                    disabled={creatingTocChapter}
-                    className="cursor-pointer rounded-md bg-[#2D5A3D] px-3 py-1.5 font-sans text-xs font-semibold text-[#F2E8D2] shadow-[0_2px_6px_rgba(45,90,61,0.28)] transition-all hover:bg-[#22452E] active:translate-y-px disabled:opacity-50"
+                    type="button"
+                    onClick={() => handleSelectVolume(nextVolume.id)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent font-serif text-xs font-medium text-[#775144]/80 transition-colors hover:text-[#2A0800]"
                   >
-                    {creatingTocChapter ? "Đang thêm..." : "Thêm"}
+                    <span>Tập {toRoman(activeVolumeIndex + 1)}</span>
+                    <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
                   </button>
-                ) : null}
-              </form>
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

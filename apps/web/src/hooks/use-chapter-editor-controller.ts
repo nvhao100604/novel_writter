@@ -7,10 +7,13 @@ import {
   areEditorDocumentsEqual,
   clearLocalChapterDraft,
   countEditorWords,
+  DEFAULT_WORDS_PER_PAGE,
   EMPTY_EDITOR_DOCUMENT,
+  getPageProgress,
   readLocalChapterDraft,
   writeLocalChapterDraft,
   type LocalChapterDraft,
+  type PageProgress,
 } from "@/lib/editor-utils";
 import { swrKeys } from "@/lib/swr-keys";
 import { chaptersService } from "@/services";
@@ -24,6 +27,7 @@ export interface UseChapterEditorControllerOptions {
   chapterId: string | null | undefined;
   enableKeyboardShortcut?: boolean;
   localBackupDebounceMs?: number;
+  wordsPerPage?: number;
 }
 
 export interface UseChapterEditorControllerResult {
@@ -38,6 +42,9 @@ export interface UseChapterEditorControllerResult {
   isPublished: boolean;
   hasUnpublishedChanges: boolean;
   liveWordCount: number;
+  estimatedPages: number;
+  wordsPerPage: number;
+  pageProgress: PageProgress;
   saveStatus: EditorSaveStatus;
   publishStatus: EditorPublishStatus;
   lastSavedAt: Date | null;
@@ -56,6 +63,7 @@ export function useChapterEditorController({
   chapterId,
   enableKeyboardShortcut = true,
   localBackupDebounceMs = 3000,
+  wordsPerPage = DEFAULT_WORDS_PER_PAGE,
 }: UseChapterEditorControllerOptions): UseChapterEditorControllerResult {
   const { mutate } = useSWRConfig();
   const {
@@ -472,6 +480,18 @@ export function useChapterEditorController({
     [draftContent],
   );
 
+  const normalizedWordsPerPage = useMemo(() => {
+    if (!Number.isFinite(wordsPerPage) || wordsPerPage <= 0) {
+      return DEFAULT_WORDS_PER_PAGE;
+    }
+    return Math.max(1, Math.floor(wordsPerPage));
+  }, [wordsPerPage]);
+
+  const pageProgress = useMemo(
+    () => getPageProgress(liveWordCount, normalizedWordsPerPage),
+    [liveWordCount, normalizedWordsPerPage],
+  );
+
   const isPublished = chapter?.status === "published";
 
   const hasUnpublishedChanges = useMemo(() => {
@@ -498,6 +518,9 @@ export function useChapterEditorController({
     isPublished,
     hasUnpublishedChanges,
     liveWordCount,
+    estimatedPages: pageProgress.estimatedPages,
+    wordsPerPage: normalizedWordsPerPage,
+    pageProgress,
     saveStatus,
     publishStatus,
     lastSavedAt,
