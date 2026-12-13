@@ -115,41 +115,25 @@ export async function reorderVolumeRecords(
 ): Promise<VolumeRecord[]> {
   const db = getDb();
   const now = new Date();
+  const valuesTuples = sql.join(
+    volumeIds.map((id, index) => sql`(${id}::uuid, ${index}::int)`),
+    sql`, `,
+  );
+
+  const updateQuery = sql`
+    UPDATE ${schema.volumes} AS v
+    SET order_index = ordered.order_index,
+        updated_at = ${now}
+    FROM (VALUES ${valuesTuples}) AS ordered(id, order_index)
+    WHERE v.id = ordered.id
+      AND v.novel_id = ${novelId}::uuid
+  `;
 
   if (isServerlessDriver()) {
-    // neon-http does not support interactive multi-statement transactions;
-    // use a single atomic SQL UPDATE statement for full atomicity.
-    const valuesTuples = sql.join(
-      volumeIds.map((id, index) => sql`(${id}::uuid, ${index}::int)`),
-      sql`, `,
-    );
-    await db.execute(sql`
-      UPDATE ${schema.volumes} AS v
-      SET order_index = ordered.order_index,
-          updated_at = ${now}
-      FROM (VALUES ${valuesTuples}) AS ordered(id, order_index)
-      WHERE v.id = ordered.id
-        AND v.novel_id = ${novelId}::uuid
-    `);
+    await db.execute(updateQuery);
   } else {
     await db.transaction(async (tx) => {
-      for (let index = 0; index < volumeIds.length; index++) {
-        const volumeId = volumeIds[index];
-        if (!volumeId) continue;
-
-        await tx
-          .update(schema.volumes)
-          .set({
-            orderIndex: index,
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(schema.volumes.id, volumeId),
-              eq(schema.volumes.novelId, novelId),
-            ),
-          );
-      }
+      await tx.execute(updateQuery);
     });
   }
 

@@ -90,8 +90,8 @@ export function useVolumeMutations(novelId: string) {
         },
       );
 
-      // Reordering volumes affects chapter ordering across volumes.
-      await mutate(swrKeys.studioChaptersList(novelId));
+      // Revalidate studio chapters in the background without blocking volume reorder UI.
+      void mutate(swrKeys.studioChaptersList(novelId));
       return updated;
     },
     [mutate, novelId],

@@ -34,14 +34,21 @@ Use literary book and writing icons — **never** use generic `Pencil` or `Edit`
 - **Studio Nav / Writing Actions:** `Feather` quill icon (`w-4 h-4`).
 - **Library Nav / Bookshelf:** `BookMarked` (or `Library`).
 
-## 3. Minimal Borders & Zero Blinking/Status Dots
+## 3. Borderless Surfaces & Functional Bridge Colors (Borders ONLY on Tabs)
 
 - **No pulsing/blinking dots and no colored status indicator dots** inside status pills (`ONGOING`, `COMPLETED`, `DRAFT`) or route pills — keep all pills clean text-only.
-- **Minimize borders everywhere:** Rely on soft surface contrast and elevation instead of boxed borders:
+- **Keep borders ONLY on tab selectors / segmented tab controls** (`border-b` / `border-b-2` on `role="tablist"` / `role="tab"`). Everywhere else, replace static borders with surface contrast and soft elevation:
   - **Novel / Panel Cards (`.aged-paper-card`):** `border-0`, `#F2E8D2`, `shadow-[inset_0_0_32px_rgba(42,8,0,0.08),0_10px_24px_rgba(42,8,0,0.12)]`, inline SVG `fractalNoise` grain (`opacity-[0.04]`).
-  - **Status Badges:** Borderless warm tint (`bg-[#2A0800]/8 text-[#775144] text-[11px] font-semibold tracking-wider uppercase px-3 py-1 rounded-full`).
-  - **Header Logout Button:** Soft surface fill (`bg-[#F2E8D2]/10 hover:bg-[#775144] text-[#F2E8D2] border-0 px-3.5 py-1.5 rounded-md text-xs`).
-  - **Dividers:** Keep at most a single ultra-faint hairline (`border-t border-[#2A0800]/10`) above card footers.
+  - **Inputs, Textareas & Selects inside Paper Cards:** `border-0 bg-[#FBF8F1] focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25`.
+  - **Primary Action Buttons (`Lưu thay đổi`, `Xuất bản`, `New Novel`):** `border-0 bg-[#2D5A3D] hover:bg-[#22452E] text-[#F2E8D2] shadow-[0_2px_8px_rgba(45,90,61,0.25)]`.
+  - **Accent Action Buttons (`Read →`, `Mở trang viết`, `Viết`, `Manage`):** `border-0 bg-[#A24936] hover:bg-[#873A2A] text-[#F2E8D2] shadow-xs`.
+  - **Secondary Buttons on `#F2E8D2` Paper:** `border-0 bg-[#2A0800]/8 hover:bg-[#2A0800]/15 text-[#2A0800] font-medium`.
+  - **Navigation / Back Pills on `#B6E0B6` Canvas:** `border-0 bg-[#2A0800]/10 hover:bg-[#2A0800]/18 text-[#2A0800]`.
+  - **Destructive Actions:** `border-0 text-[#9E2A2B] hover:bg-[#9E2A2B] hover:text-[#FBF8F1]`.
+  - **Header Logout Button:** `border-0 bg-[#F2E8D2]/12 hover:bg-[#775144] text-[#F2E8D2]`.
+  - **Status Badges:** `border-0 bg-[#2A0800]/8 text-[#775144] text-[11px] font-semibold tracking-wider uppercase px-3 py-1 rounded-full`.
+  - **Floating Wooden Bookshelf (`.wood-bookshelf`):** Open wall-mounted walnut wood plank directly on `#B6E0B6` (no 4-sided box frame, no dark back wall); matte bookcloth spines (`224px × 74px`, `border-0`), borderless matte `.add-volume-slot`, and borderless `.shelf-nameplate`.
+  - **Dividers:** Keep at most a single ultra-faint hairline (`border-t border-[#2A0800]/10`) above card footers or `border-dotted` TOC leaders.
 
 ## 4. Typography (`Lora` + `Plus Jakarta Sans`)
 

@@ -45,7 +45,7 @@ export function AuthNav() {
           type="button"
           onClick={handleLogout}
           disabled={loggingOut}
-          className="rounded-md border-0 bg-[#F2E8D2]/10 px-3.5 py-1.5 text-xs font-medium text-[#F2E8D2] transition hover:bg-[#775144] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6E0B6] disabled:opacity-50"
+          className="cursor-pointer rounded-md border-0 bg-[#F2E8D2]/12 px-3.5 py-1.5 text-xs font-medium text-[#F2E8D2] transition hover:bg-[#775144] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6E0B6] disabled:opacity-50"
         >
           {loggingOut ? "Signing out..." : "Logout"}
         </button>

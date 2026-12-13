@@ -69,7 +69,7 @@ export function AgedPaperNovelCard({ novel }: { novel: NovelCardData }) {
           <span className="inline-flex items-center rounded-full bg-[#2A0800]/8 px-3 py-1 font-sans text-[11px] font-semibold uppercase tracking-wider text-[#775144]">
             {novel.status}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-md border-0 bg-[#775144] px-3.5 py-1.5 font-sans text-xs font-semibold text-[#F2E8D2] transition group-hover:bg-[#5e3f35]">
+          <span className="inline-flex items-center gap-1 rounded-md border-0 bg-[#A24936] px-3.5 py-1.5 font-sans text-xs font-semibold text-[#F2E8D2] shadow-xs transition group-hover:bg-[#873A2A]">
             <span>Read</span>
             <span
               aria-hidden="true"

@@ -39,6 +39,11 @@ export function StudioGuard({ children }: { children: ReactNode }) {
 
   const isDashboard = pathname === "/studio";
   const isNewNovel = pathname === "/studio/novels/new";
+  const isEditor = pathname === "/studio/editor";
+
+  if (isEditor) {
+    return <section>{children}</section>;
+  }
 
   return (
     <section className="space-y-7">

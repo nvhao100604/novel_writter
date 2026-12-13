@@ -46,10 +46,10 @@ export default function StudioNovelDetailPage() {
       <div className="space-y-5">
         <Link
           href="/studio"
-          className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold text-[#2A0800]/80 transition hover:text-[#2A0800]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#2A0800]/10 px-3.5 py-1.5 font-sans text-sm font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/18"
         >
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>Back to Studio Dashboard</span>
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+          <span>Quay lại Author Studio</span>
         </Link>
 
         <div className="aged-paper-card rounded-xl p-8 text-center space-y-3">
@@ -82,17 +82,17 @@ export default function StudioNovelDetailPage() {
       <div className="space-y-3 border-b border-[#2A0800]/12 pb-6">
         <Link
           href="/studio"
-          className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold text-[#2A0800]/80 transition hover:text-[#2A0800]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#2A0800]/10 px-3.5 py-1.5 font-sans text-sm font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/18"
         >
-          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>Back to Studio Dashboard</span>
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+          <span>Quay lại Author Studio</span>
         </Link>
         <div>
           <h1 className="font-serif text-3xl font-bold tracking-tight text-[#2A0800]">
             {novel.title}
           </h1>
           <p className="mt-1 font-sans text-sm font-medium text-[#2A0800]/75">
-            Manage novel metadata, organize volumes, and open chapters in the editor.
+            Chăm chút bìa truyện, sắp xếp kệ sách từng tập và mở trang viết cho các chương.
           </p>
         </div>
       </div>
@@ -102,15 +102,15 @@ export default function StudioNovelDetailPage() {
       <div className="space-y-4">
         <div>
           <h2 className="font-serif text-2xl font-bold tracking-tight text-[#2A0800]">
-            Volumes &amp; Chapters
+            Kệ sách Tập &amp; Mục lục
           </h2>
           <p className="mt-1 text-sm font-medium text-[#2A0800]/75">
-            Reorder volumes and chapters, assign chapters to volumes, or jump straight
-            into drafting.
+            Chọn một tập trên kệ để xem mục lục bên dưới, hoặc thêm chương mới trực tiếp
+            trên trang giấy.
           </p>
         </div>
 
-        <VolumesChaptersOrganizer novelId={novelId} />
+        <VolumesChaptersOrganizer novelId={novelId} novelTitle={novel.title} />
       </div>
     </div>
   );

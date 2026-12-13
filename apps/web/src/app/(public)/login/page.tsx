@@ -79,7 +79,7 @@ export default function LoginPage() {
         {apiError ? (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-red-800/25 bg-red-900/8 px-3.5 py-2.5 text-sm text-red-900"
+            className="mt-4 rounded-lg border-0 bg-[#9E2A2B]/10 px-3.5 py-2.5 text-sm font-medium text-[#9E2A2B]"
           >
             {apiError}
           </div>
@@ -102,7 +102,7 @@ export default function LoginPage() {
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="author@example.com or pen_name"
-              className="mt-1 block w-full rounded-lg border border-[#775144]/35 bg-[#F2E8D2]/50 px-3.5 py-2 text-sm text-[#2A0800] placeholder:text-[#775144]/70 focus:border-[#775144] focus:outline-none focus:ring-2 focus:ring-[#775144]/60"
+              className="mt-1 block w-full rounded-lg border-0 bg-[#FBF8F1] px-3.5 py-2.5 text-sm text-[#2A0800] placeholder:text-[#775144]/65 focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
             />
             {fieldErrors.identifier ? (
               <p className="mt-1 text-xs text-red-800">{fieldErrors.identifier}</p>
@@ -125,7 +125,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Your password"
-              className="mt-1 block w-full rounded-lg border border-[#775144]/35 bg-[#F2E8D2]/50 px-3.5 py-2 text-sm text-[#2A0800] placeholder:text-[#775144]/70 focus:border-[#775144] focus:outline-none focus:ring-2 focus:ring-[#775144]/60"
+              className="mt-1 block w-full rounded-lg border-0 bg-[#FBF8F1] px-3.5 py-2.5 text-sm text-[#2A0800] placeholder:text-[#775144]/65 focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
             />
             {fieldErrors.password ? (
               <p className="mt-1 text-xs text-red-800">{fieldErrors.password}</p>
@@ -135,7 +135,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-[#775144] px-4 py-2.5 text-sm font-semibold text-[#F2E8D2] transition hover:bg-[#775144]/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#775144] disabled:opacity-50"
+            className="w-full cursor-pointer rounded-lg border-0 bg-[#2D5A3D] px-4 py-2.5 text-sm font-semibold text-[#F2E8D2] shadow-[0_2px_8px_rgba(45,90,61,0.25)] transition hover:bg-[#22452E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2D5A3D] disabled:opacity-50"
           >
             {submitting ? "Signing in..." : "Sign in"}
           </button>

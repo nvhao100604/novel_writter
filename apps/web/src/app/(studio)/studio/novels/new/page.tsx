@@ -81,9 +81,9 @@ export default function NewNovelPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <Link
         href="/studio"
-        className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold text-[#2A0800]/80 transition hover:text-[#2A0800]"
+        className="inline-flex items-center gap-1.5 rounded-full bg-[#2A0800]/10 px-3.5 py-1.5 font-sans text-sm font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/18"
       >
-        <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+        <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         <span>Back to Studio Dashboard</span>
       </Link>
 
@@ -130,7 +130,7 @@ export default function NewNovelPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., The Quiet Harbor"
-                className="mt-1.5 block w-full rounded-lg bg-[#EADEC4]/80 px-3.5 py-2.5 font-serif text-sm text-[#2A0800] placeholder:text-[#775144]/65 focus:bg-[#FAF5E8] focus:outline-none focus:ring-2 focus:ring-[#775144]/40"
+                className="mt-1.5 block w-full rounded-lg border-0 bg-[#FBF8F1] px-3.5 py-2.5 font-serif text-sm text-[#2A0800] placeholder:text-[#775144]/65 focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
               />
               {fieldErrors.title ? (
                 <p className="mt-1 text-xs font-medium text-red-900">{fieldErrors.title}</p>
@@ -152,7 +152,7 @@ export default function NewNovelPage() {
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder="auto-generated-from-title"
-                  className="mt-1.5 block w-full rounded-lg bg-[#EADEC4]/80 px-3.5 py-2.5 font-mono text-xs text-[#2A0800] placeholder:text-[#775144]/65 focus:bg-[#FAF5E8] focus:outline-none focus:ring-2 focus:ring-[#775144]/40"
+                  className="mt-1.5 block w-full rounded-lg border-0 bg-[#FBF8F1] px-3.5 py-2.5 font-mono text-xs text-[#2A0800] placeholder:text-[#775144]/65 focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
                 />
                 {fieldErrors.slug ? (
                   <p className="mt-1 text-xs font-medium text-red-900">{fieldErrors.slug}</p>
@@ -175,7 +175,7 @@ export default function NewNovelPage() {
                   name="status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value as NovelStatus)}
-                  className="mt-1.5 block w-full rounded-lg bg-[#EADEC4]/80 px-3.5 py-2.5 text-sm text-[#2A0800] focus:bg-[#FAF5E8] focus:outline-none focus:ring-2 focus:ring-[#775144]/40"
+                  className="mt-1.5 block w-full rounded-lg border-0 bg-[#FBF8F1] px-3.5 py-2.5 text-sm text-[#2A0800] focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
                 >
                   {STATUS_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -203,7 +203,7 @@ export default function NewNovelPage() {
                 value={synopsis}
                 onChange={(e) => setSynopsis(e.target.value)}
                 placeholder="Write a brief summary or opening hook for readers..."
-                className="mt-1.5 block w-full rounded-lg bg-[#EADEC4]/80 px-3.5 py-2.5 font-serif text-sm leading-relaxed text-[#2A0800] placeholder:text-[#775144]/65 focus:bg-[#FAF5E8] focus:outline-none focus:ring-2 focus:ring-[#775144]/40"
+                className="mt-1.5 block w-full rounded-lg border-0 bg-[#FBF8F1] px-3.5 py-2.5 font-serif text-sm leading-relaxed text-[#2A0800] placeholder:text-[#775144]/65 focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
               />
               {fieldErrors.synopsis ? (
                 <p className="mt-1 text-xs font-medium text-red-900">{fieldErrors.synopsis}</p>
@@ -224,7 +224,7 @@ export default function NewNovelPage() {
                 value={coverUrl}
                 onChange={(e) => setCoverUrl(e.target.value)}
                 placeholder="https://example.com/cover.jpg"
-                className="mt-1.5 block w-full rounded-lg bg-[#EADEC4]/80 px-3.5 py-2.5 text-sm text-[#2A0800] placeholder:text-[#775144]/65 focus:bg-[#FAF5E8] focus:outline-none focus:ring-2 focus:ring-[#775144]/40"
+                className="mt-1.5 block w-full rounded-lg border-0 bg-[#FBF8F1] px-3.5 py-2.5 text-sm text-[#2A0800] placeholder:text-[#775144]/65 focus:outline-none focus:ring-2 focus:ring-[#2D5A3D]/25"
               />
               {fieldErrors.coverUrl ? (
                 <p className="mt-1 text-xs font-medium text-red-900">{fieldErrors.coverUrl}</p>
@@ -234,14 +234,14 @@ export default function NewNovelPage() {
             <div className="flex items-center justify-end gap-3 border-t border-[#2A0800]/10 pt-5">
               <Link
                 href="/studio"
-                className="rounded-md bg-[#2A0800]/8 px-4 py-2 text-sm font-medium text-[#775144] transition hover:bg-[#2A0800]/14 hover:text-[#2A0800]"
+                className="rounded-lg border-0 bg-[#2A0800]/8 px-4 py-2 text-sm font-medium text-[#2A0800] transition-colors hover:bg-[#2A0800]/15"
               >
                 Cancel
               </Link>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-md bg-[#775144] px-5 py-2 text-sm font-semibold text-[#F2E8D2] transition hover:bg-[#5e3f35] disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#2D5A3D] px-5 py-2.5 text-sm font-medium text-[#F2E8D2] shadow-[0_2px_8px_rgba(45,90,61,0.25)] transition-all hover:bg-[#22452E] active:translate-y-px disabled:opacity-50"
               >
                 <Feather aria-hidden="true" className="h-4 w-4" />
                 <span>{submitting ? "Creating..." : "Create Novel"}</span>

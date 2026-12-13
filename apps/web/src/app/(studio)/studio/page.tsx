@@ -75,29 +75,35 @@ export default function StudioDashboardPage() {
 
         <Link
           href="/studio/novels/new"
-          className="inline-flex items-center gap-2 rounded-md border-0 bg-[#775144] px-4 py-2.5 font-sans text-sm font-semibold text-[#F2E8D2] shadow-[0_6px_16px_rgba(42,8,0,0.16)] transition hover:bg-[#5e3f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A0800]"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#2D5A3D] px-5 py-2.5 font-sans text-sm font-medium text-[#F2E8D2] shadow-[0_2px_8px_rgba(45,90,61,0.28)] transition-all hover:bg-[#22452E] active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A0800]"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           <span>New Novel</span>
         </Link>
       </div>
 
-      {/* Status Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Status Tab Selector (borders preserved intentionally on tab controls) */}
+      <div
+        role="tablist"
+        aria-label="Filter novels by status"
+        className="flex flex-wrap items-center gap-1 border-b border-[#2A0800]/15"
+      >
         {STATUS_FILTERS.map((filter) => {
           const isActive = statusFilter === filter.value;
           return (
             <button
               key={filter.value}
               type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => {
                 setStatusFilter(filter.value);
                 setPage(1);
               }}
-              className={`rounded-full px-3.5 py-1.5 font-sans text-xs font-semibold uppercase tracking-wider transition ${
+              className={`-mb-px cursor-pointer border-b-2 px-4 py-2 font-sans text-xs font-semibold uppercase tracking-wider transition-colors ${
                 isActive
-                  ? "bg-[#2A0800] text-[#F2E8D2]"
-                  : "bg-[#2A0800]/10 text-[#2A0800]/80 hover:bg-[#2A0800]/18"
+                  ? "border-[#2A0800] text-[#2A0800]"
+                  : "border-transparent text-[#2A0800]/65 hover:border-[#2A0800]/30 hover:text-[#2A0800]"
               }`}
             >
               {filter.label}
@@ -144,7 +150,7 @@ export default function StudioDashboardPage() {
           <button
             type="button"
             onClick={() => void mutate()}
-            className="mt-5 rounded-md bg-[#775144] px-4 py-2 text-xs font-semibold text-[#F2E8D2] transition hover:bg-[#5e3f35]"
+            className="mt-5 cursor-pointer rounded-lg border-0 bg-[#2D5A3D] px-4 py-2 text-xs font-semibold text-[#F2E8D2] shadow-[0_2px_8px_rgba(45,90,61,0.25)] transition hover:bg-[#22452E]"
           >
             Retry
           </button>
@@ -173,7 +179,7 @@ export default function StudioDashboardPage() {
             <div className="pt-2">
               <Link
                 href="/studio/novels/new"
-                className="inline-flex items-center gap-2 rounded-md bg-[#775144] px-5 py-2.5 text-sm font-semibold text-[#F2E8D2] transition hover:bg-[#5e3f35]"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-[#2D5A3D] px-5 py-2.5 text-sm font-semibold text-[#F2E8D2] shadow-[0_2px_8px_rgba(45,90,61,0.25)] transition hover:bg-[#22452E]"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 <span>Create First Novel</span>
@@ -236,7 +242,7 @@ export default function StudioDashboardPage() {
                           type="button"
                           onClick={() => void handleConfirmDelete(novel)}
                           disabled={isDeleting}
-                          className="rounded-md bg-[#2A0800] px-3 py-1.5 text-xs font-semibold text-[#F2E8D2] transition hover:bg-[#2A0800]/85 disabled:opacity-50"
+                          className="cursor-pointer rounded-md bg-[#9E2A2B] px-3 py-1.5 text-xs font-semibold text-[#FBF8F1] transition-colors hover:bg-[#7f2021] disabled:opacity-50"
                         >
                           {isDeleting ? "Deleting..." : "Confirm Delete"}
                         </button>
@@ -254,7 +260,7 @@ export default function StudioDashboardPage() {
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/studio/novels/${novel.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#775144] px-3.5 py-1.5 font-sans text-xs font-semibold text-[#F2E8D2] transition hover:bg-[#5e3f35]"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#A24936] px-3.5 py-1.5 font-sans text-xs font-semibold text-[#F2E8D2] shadow-xs transition-colors hover:bg-[#873A2A]"
                       >
                         <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
                         <span>Manage</span>
@@ -265,7 +271,7 @@ export default function StudioDashboardPage() {
                           setDeleteError(null);
                           setConfirmDeleteId(novel.id);
                         }}
-                        className="inline-flex items-center gap-1 rounded-md bg-[#2A0800]/6 px-3 py-1.5 font-sans text-xs font-medium text-[#775144] transition hover:bg-[#2A0800]/14 hover:text-[#2A0800]"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-3 py-1.5 font-sans text-xs font-medium text-[#9E2A2B] transition-colors hover:bg-[#9E2A2B] hover:text-[#FBF8F1]"
                       >
                         <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                         <span>Delete</span>
